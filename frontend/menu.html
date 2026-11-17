@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - Food Menu</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <span>🍽️ Smart Canteen</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Today's Canteen Menu</h1>
+        <p class="subtitle">Fresh meals, hot snacks, and refreshing drinks</p>
+      </div>
+      <div>
+        <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search food items..." oninput="filterMenu()" style="width: 250px;">
+      </div>
+    </div>
+
+    <div id="menuLoading" style="text-align: center; padding: 40px; color: var(--text-muted);">
+      Loading tasty items...
+    </div>
+
+    <div id="menuGrid" class="grid-menu" style="display: none;"></div>
+
+    <div id="noItemsMsg" style="display: none; text-align: center; padding: 50px; color: var(--text-muted);">
+      No food items match your search.
+    </div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; College ABL Project</footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let allMenuItems = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      Auth.initNavbar("menu");
+      await loadMenu();
+    });
+
+    async function loadMenu() {
+      const loading = document.getElementById("menuLoading");
+      const grid = document.getElementById("menuGrid");
+
+      try {
+        const res = await Api.getMenu(false); // get available items
+        allMenuItems = res.data || [];
+        loading.style.display = "none";
+        grid.style.display = "grid";
+        renderMenu(allMenuItems);
+      } catch (err) {
+        loading.textContent = "Failed to load menu: " + (err.message || "Server unreachable");
+      }
+    }
+
+    function renderMenu(items) {
+      const grid = document.getElementById("menuGrid");
+      const noItems = document.getElementById("noItemsMsg");
+
+      if (items.length === 0) {
+        grid.innerHTML = "";
+        noItems.style.display = "block";
+        return;
+      }
+
+      noItems.style.display = "none";
+      grid.innerHTML = items.map(item => {
+        const isAvail = item.available;
+        return `
+          <div class="food-card">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <h3 class="food-title">${escapeHtml(item.name)}</h3>
+                <span class="badge ${isAvail ? 'badge-available' : 'badge-unavailable'}">
+                  ${isAvail ? 'Available' : 'Sold Out'}
+                </span>
+              </div>
+              <p class="food-desc">${escapeHtml(item.description || 'Delicious freshly prepared canteen special.')}</p>
+            </div>
+            <div>
+              <div class="food-bottom">
+                <span class="food-price">₹${parseFloat(item.price).toFixed(2)}</span>
+                ${isAvail ? `
+                  <button class="btn btn-primary btn-sm" onclick="addItemToCart(${item.id})">
+                    + Add to Cart
+                  </button>
+                ` : `
+                  <button class="btn btn-secondary btn-sm" disabled style="opacity: 0.6; cursor: not-allowed;">
+                    Unavailable
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterMenu() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const filtered = allMenuItems.filter(i =>
+        i.name.toLowerCase().includes(q) ||
+        (i.description && i.description.toLowerCase().includes(q))
+      );
+      renderMenu(filtered);
+    }
+
+    function addItemToCart(itemId) {
+      const target = allMenuItems.find(i => i.id === itemId);
+      if (!target) return;
+
+      Cart.add(target, 1);
+      // Small toast or visual confirmation
+      const badge = document.getElementById("cartCountBadge");
+      if (badge) {
+        badge.classList.add("pulse");
+        setTimeout(() => badge.classList.remove("pulse"), 300);
+      }
+      alert(`Added "${target.name}" to cart!`);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>

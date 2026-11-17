@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - Admin Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <span>🍽️ Smart Canteen Admin</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Admin Management Portal</h1>
+        <p class="subtitle">Manage canteen food items, availability, and live order progression</p>
+      </div>
+      <div>
+        <button class="btn btn-primary" onclick="openAddMenuModal()">+ Add New Food Item</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+      <button id="tabOrdersBtn" class="btn btn-primary" onclick="switchAdminTab('orders')">Manage Orders</button>
+      <button id="tabMenuBtn" class="btn btn-secondary" onclick="switchAdminTab('menu')">Manage Food Menu</button>
+    </div>
+
+    <div id="adminAlert" class="alert alert-danger" style="display: none;"></div>
+
+    <!-- TAB 1: MANAGE ORDERS -->
+    <div id="ordersSection">
+      <div class="card" style="margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <h3 style="font-size: 1.15rem;">Live Incoming Orders</h3>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label style="font-size: 0.9rem; font-weight: 600;">Filter by Status:</label>
+            <select id="statusFilter" class="form-control" style="width: 160px; padding: 6px 10px;" onchange="loadAdminOrders()">
+              <option value="">All Statuses</option>
+              <option value="PLACED">PLACED</option>
+              <option value="ACCEPTED">ACCEPTED</option>
+              <option value="PREPARING">PREPARING</option>
+              <option value="READY">READY</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" onclick="loadAdminOrders()">Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminOrdersLoading" style="text-align: center; padding: 40px; color: var(--text-muted);">
+        Loading incoming orders...
+      </div>
+
+      <div id="adminOrdersList" style="display: none;"></div>
+    </div>
+
+    <!-- TAB 2: MANAGE MENU -->
+    <div id="menuSection" style="display: none;">
+      <div class="card">
+        <h3 style="margin-bottom: 16px;">Current Menu Items</h3>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Price</th>
+                <th>Availability</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminMenuTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT MENU ITEM MODAL -->
+  <div class="modal" id="menuModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Food Item</h3>
+        <button class="close-btn" onclick="closeMenuModal()">&times;</button>
+      </div>
+      <form id="menuItemForm" onsubmit="handleSaveMenuItem(event)">
+        <input type="hidden" id="editItemId">
+        <div class="form-group">
+          <label for="foodName">Food Name</label>
+          <input type="text" id="foodName" class="form-control" placeholder="e.g. Masala Dosa" required>
+        </div>
+        <div class="form-group">
+          <label for="foodDesc">Description</label>
+          <textarea id="foodDesc" class="form-control" rows="3" placeholder="Ingredients, special recipe notes, etc."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="foodPrice">Price (₹)</label>
+          <input type="number" id="foodPrice" class="form-control" step="0.50" min="1" placeholder="e.g. 50.00" required>
+        </div>
+        <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" id="foodAvailable" checked style="width: 18px; height: 18px;">
+          <label for="foodAvailable" style="margin: 0; cursor: pointer;">Available for Ordering</label>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn btn-secondary" onclick="closeMenuModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveMenuBtn">Save Food Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; College ABL Project</footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let adminMenu = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      Auth.initNavbar("admin");
+      if (!Auth.requireAdmin()) return;
+      await loadAdminOrders();
+      await loadAdminMenu();
+    });
+
+    function switchAdminTab(tab) {
+      const ordersSec = document.getElementById("ordersSection");
+      const menuSec = document.getElementById("menuSection");
+      const ordersBtn = document.getElementById("tabOrdersBtn");
+      const menuBtn = document.getElementById("tabMenuBtn");
+
+      if (tab === "orders") {
+        ordersSec.style.display = "block";
+        menuSec.style.display = "none";
+        ordersBtn.className = "btn btn-primary";
+        menuBtn.className = "btn btn-secondary";
+      } else {
+        ordersSec.style.display = "none";
+        menuSec.style.display = "block";
+        menuBtn.className = "btn btn-primary";
+        ordersBtn.className = "btn btn-secondary";
+      }
+    }
+
+    // --- ORDERS MANAGEMENT ---
+    async function loadAdminOrders() {
+      const loading = document.getElementById("adminOrdersLoading");
+      const list = document.getElementById("adminOrdersList");
+      loading.style.display = "block";
+      list.style.display = "none";
+
+      const statusFilter = document.getElementById("statusFilter").value;
+
+      try {
+        const res = await Api.getAdminOrders(statusFilter || null);
+        const orders = res.data || [];
+        loading.style.display = "none";
+        list.style.display = "block";
+
+        if (orders.length === 0) {
+          list.innerHTML = `<div style="text-align: center; padding: 40px; color: #888;">No orders found.</div>`;
+          return;
+        }
+
+        list.innerHTML = orders.map(order => {
+          const itemsHtml = order.items.map(i =>
+            `<span>${i.quantity}x ${escapeHtml(i.menuItemName)} (₹${parseFloat(i.price).toFixed(2)})</span>`
+          ).join(", ");
+
+          // Allowed transitions according to strict flow:
+          // PLACED -> ACCEPTED
+          // ACCEPTED -> PREPARING
+          // PREPARING -> READY
+          // READY -> COMPLETED
+          let nextActionBtn = "";
+          if (order.status === "PLACED") {
+            nextActionBtn = `<button class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'ACCEPTED')">Accept Order</button>`;
+          } else if (order.status === "ACCEPTED") {
+            nextActionBtn = `<button class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'PREPARING')">Start Preparing</button>`;
+          } else if (order.status === "PREPARING") {
+            nextActionBtn = `<button class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'READY')">Mark Ready</button>`;
+          } else if (order.status === "READY") {
+            nextActionBtn = `<button class="btn btn-primary btn-sm" style="background:var(--secondary);" onclick="advanceStatus(${order.id}, 'COMPLETED')">Complete Order</button>`;
+          }
+
+          return `
+            <div class="card" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                <div>
+                  <strong style="font-size: 1.1rem;">Order #${order.id}</strong>
+                  <span class="badge badge-${order.status.toLowerCase()}" style="margin-left: 8px;">${order.status}</span>
+                  <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+                    Student: <strong>${escapeHtml(order.userName)}</strong> (${escapeHtml(order.userEmail)}) • Placed: ${new Date(order.createdAt).toLocaleString()}
+                  </div>
+                </div>
+                <div style="text-align: right;">
+                  <div style="font-size: 1.2rem; font-weight: 700; color: var(--primary);">₹${parseFloat(order.totalAmount).toFixed(2)}</div>
+                </div>
+              </div>
+
+              <div style="margin: 10px 0; font-size: 0.92rem; background: #fafafa; padding: 10px; border-radius: 6px;">
+                <strong>Items:</strong> ${itemsHtml}
+              </div>
+
+              <div style="display: flex; justify-content: flex-end; gap: 10px; align-items: center; margin-top: 10px;">
+                ${nextActionBtn}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        loading.textContent = "Failed to load orders: " + (err.message || "Server error");
+      }
+    }
+
+    async function advanceStatus(orderId, nextStatus) {
+      if (!confirm(`Update Order #${orderId} status to "${nextStatus}"?`)) return;
+
+      try {
+        await Api.updateOrderStatus(orderId, nextStatus);
+        await loadAdminOrders();
+      } catch (err) {
+        alert(err.message || "Failed to update order status");
+      }
+    }
+
+    // --- MENU MANAGEMENT ---
+    async function loadAdminMenu() {
+      const tbody = document.getElementById("adminMenuTableBody");
+      try {
+        const res = await Api.getMenu(true); // get all items including unavailable
+        adminMenu = res.data || [];
+
+        tbody.innerHTML = adminMenu.map(item => `
+          <tr>
+            <td>#${item.id}</td>
+            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td>${escapeHtml(item.description || '-')}</td>
+            <td>₹${parseFloat(item.price).toFixed(2)}</td>
+            <td>
+              <span class="badge ${item.available ? 'badge-available' : 'badge-unavailable'}">
+                ${item.available ? 'Available' : 'Unavailable'}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn btn-secondary btn-sm" onclick="openEditMenuModal(${item.id})">Edit</button>
+                <button class="btn btn-sm ${item.available ? 'btn-danger' : 'btn-primary'}" onclick="toggleAvailability(${item.id}, ${!item.available})">
+                  ${item.available ? 'Disable' : 'Enable'}
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deleteMenuItem(${item.id})">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error("Failed to load admin menu:", err);
+      }
+    }
+
+    function openAddMenuModal() {
+      document.getElementById("modalTitle").textContent = "Add New Food Item";
+      document.getElementById("editItemId").value = "";
+      document.getElementById("foodName").value = "";
+      document.getElementById("foodDesc").value = "";
+      document.getElementById("foodPrice").value = "";
+      document.getElementById("foodAvailable").checked = true;
+      document.getElementById("menuModal").classList.add("active");
+    }
+
+    function openEditMenuModal(itemId) {
+      const item = adminMenu.find(i => i.id === itemId);
+      if (!item) return;
+
+      document.getElementById("modalTitle").textContent = `Edit Food Item #${item.id}`;
+      document.getElementById("editItemId").value = item.id;
+      document.getElementById("foodName").value = item.name;
+      document.getElementById("foodDesc").value = item.description || "";
+      document.getElementById("foodPrice").value = item.price;
+      document.getElementById("foodAvailable").checked = item.available;
+      document.getElementById("menuModal").classList.add("active");
+    }
+
+    function closeMenuModal() {
+      document.getElementById("menuModal").classList.remove("active");
+    }
+
+    async function handleSaveMenuItem(e) {
+      e.preventDefault();
+      const id = document.getElementById("editItemId").value;
+      const payload = {
+        name: document.getElementById("foodName").value.trim(),
+        description: document.getElementById("foodDesc").value.trim(),
+        price: parseFloat(document.getElementById("foodPrice").value),
+        available: document.getElementById("foodAvailable").checked
+      };
+
+      try {
+        if (id) {
+          await Api.updateMenuItem(id, payload);
+          alert("Menu item updated successfully!");
+        } else {
+          await Api.createMenuItem(payload);
+          alert("New food item created successfully!");
+        }
+        closeMenuModal();
+        await loadAdminMenu();
+      } catch (err) {
+        alert(err.message || "Failed to save menu item");
+      }
+    }
+
+    async function toggleAvailability(id, newStatus) {
+      try {
+        await Api.toggleAvailability(id, newStatus);
+        await loadAdminMenu();
+      } catch (err) {
+        alert(err.message || "Failed to toggle availability");
+      }
+    }
+
+    async function deleteMenuItem(id) {
+      if (!confirm(`Are you sure you want to delete food item #${id}?`)) return;
+      try {
+        await Api.deleteMenuItem(id);
+        alert("Food item deleted successfully.");
+        await loadAdminMenu();
+      } catch (err) {
+        alert(err.message || "Failed to delete item");
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>

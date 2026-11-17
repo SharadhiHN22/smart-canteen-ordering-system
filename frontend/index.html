@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <span>🍽️ Smart Canteen</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container">
+    <div class="card" style="background: linear-gradient(135deg, #e65100, #ff8f00); color: white; border: none;">
+      <h1 id="welcomeHeading" style="font-size: 1.8rem; margin-bottom: 8px;">Welcome to Smart Canteen!</h1>
+      <p style="opacity: 0.95; font-size: 1rem;">Order your favorite canteen snacks and meals without standing in long queues.</p>
+      <div style="margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="menu.html" class="btn" style="background: white; color: var(--primary);">Explore Food Menu</a>
+        <a href="orders.html" class="btn btn-secondary" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid white;">Track My Orders</a>
+      </div>
+    </div>
+
+    <!-- Active Order Banner -->
+    <div id="activeOrderSection" style="display: none; margin-bottom: 24px;">
+      <div class="card" style="border-left: 5px solid var(--primary);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h3 style="font-size: 1.2rem;">Live Order Tracking</h3>
+          <span id="activeOrderStatusBadge" class="badge"></span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem;" id="activeOrderMeta"></p>
+
+        <!-- Progress Flow -->
+        <div class="status-steps" id="statusFlow">
+          <div class="status-step" id="step-PLACED">
+            <div class="status-step-circle">1</div>
+            <div>Placed</div>
+          </div>
+          <div class="status-step" id="step-ACCEPTED">
+            <div class="status-step-circle">2</div>
+            <div>Accepted</div>
+          </div>
+          <div class="status-step" id="step-PREPARING">
+            <div class="status-step-circle">3</div>
+            <div>Preparing</div>
+          </div>
+          <div class="status-step" id="step-READY">
+            <div class="status-step-circle">4</div>
+            <div>Ready</div>
+          </div>
+          <div class="status-step" id="step-COMPLETED">
+            <div class="status-step-circle">5</div>
+            <div>Completed</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
+          <button id="cancelActiveOrderBtn" class="btn btn-danger btn-sm" style="display:none;" onclick="cancelActiveOrder()">Cancel Order</button>
+          <a href="orders.html" class="btn btn-secondary btn-sm">All Orders</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Stats & Actions -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+      <div class="card">
+        <h3>Browse Menu</h3>
+        <p class="subtitle" style="margin-bottom: 14px;">Check out fresh breakfast, meals, beverages and snacks ready to order.</p>
+        <a href="menu.html" class="btn btn-primary btn-sm">View Available Items &rarr;</a>
+      </div>
+      <div class="card">
+        <h3>My Cart</h3>
+        <p class="subtitle" style="margin-bottom: 14px;">Review selected items, adjust quantities, and checkout instantly.</p>
+        <a href="cart.html" class="btn btn-secondary btn-sm">Open Cart (<span id="dashboardCartCount">0</span>) &rarr;</a>
+      </div>
+      <div class="card">
+        <h3>Order History</h3>
+        <p class="subtitle" style="margin-bottom: 14px;">View your past orders, payment receipts and order status.</p>
+        <a href="orders.html" class="btn btn-secondary btn-sm">View History &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; College ABL Project</footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let currentActiveOrderId = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      Auth.initNavbar("home");
+      const user = Api.getUser();
+      if (user) {
+        document.getElementById("welcomeHeading").textContent = `Welcome back, ${user.name}!`;
+      }
+      document.getElementById("dashboardCartCount").textContent = Cart.getCount();
+      await loadLatestOrder();
+    });
+
+    async function loadLatestOrder() {
+      const user = Api.getUser();
+      if (!user) return;
+
+      try {
+        const res = await Api.getMyOrders();
+        const orders = res.data || [];
+        if (orders.length > 0) {
+          const latest = orders[0];
+          // Show active order if not COMPLETED or CANCELLED
+          if (latest.status !== "COMPLETED" && latest.status !== "CANCELLED") {
+            currentActiveOrderId = latest.id;
+            const section = document.getElementById("activeOrderSection");
+            section.style.display = "block";
+
+            const badge = document.getElementById("activeOrderStatusBadge");
+            badge.textContent = latest.status;
+            badge.className = `badge badge-${latest.status.toLowerCase()}`;
+
+            document.getElementById("activeOrderMeta").textContent =
+              `Order #${latest.id} • Total: ₹${parseFloat(latest.totalAmount).toFixed(2)} • Placed at: ${new Date(latest.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+
+            updateStepBar(latest.status);
+
+            const cancelBtn = document.getElementById("cancelActiveOrderBtn");
+            if (latest.cancellable) {
+              cancelBtn.style.display = "inline-flex";
+            } else {
+              cancelBtn.style.display = "none";
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Could not load latest order:", err);
+      }
+    }
+
+    function updateStepBar(status) {
+      const steps = ["PLACED", "ACCEPTED", "PREPARING", "READY", "COMPLETED"];
+      const currentIdx = steps.indexOf(status);
+
+      steps.forEach((step, idx) => {
+        const el = document.getElementById(`step-${step}`);
+        if (!el) return;
+        el.classList.remove("active", "completed");
+        if (status === "COMPLETED" || idx < currentIdx) {
+          el.classList.add("completed");
+        } else if (idx === currentIdx) {
+          el.classList.add("active");
+        }
+      });
+    }
+
+    async function cancelActiveOrder() {
+      if (!currentActiveOrderId) return;
+      if (!confirm("Are you sure you want to cancel this order?")) return;
+
+      try {
+        await Api.cancelOrder(currentActiveOrderId);
+        alert("Order cancelled successfully.");
+        window.location.reload();
+      } catch (err) {
+        alert(err.message || "Failed to cancel order");
+      }
+    }
+  </script>
+</body>
+</html>

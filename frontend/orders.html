@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - My Orders</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <span>🍽️ Smart Canteen</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">My Orders</h1>
+        <p class="subtitle">Track active orders and review order history</p>
+      </div>
+      <div>
+        <a href="menu.html" class="btn btn-primary btn-sm">+ New Order</a>
+      </div>
+    </div>
+
+    <div id="ordersLoading" style="text-align: center; padding: 40px; color: var(--text-muted);">
+      Loading your orders...
+    </div>
+
+    <div id="noOrdersMsg" style="display: none; text-align: center; padding: 50px;">
+      <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 14px;">You haven't placed any orders yet.</p>
+      <a href="menu.html" class="btn btn-primary">Order Some Food</a>
+    </div>
+
+    <div id="ordersList" style="display: none;"></div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; College ABL Project</footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      Auth.initNavbar("orders");
+      if (!Auth.requireAuth()) return;
+      await loadOrders();
+    });
+
+    async function loadOrders() {
+      const loading = document.getElementById("ordersLoading");
+      const list = document.getElementById("ordersList");
+      const noOrders = document.getElementById("noOrdersMsg");
+
+      try {
+        const res = await Api.getMyOrders();
+        const orders = res.data || [];
+        loading.style.display = "none";
+
+        if (orders.length === 0) {
+          noOrders.style.display = "block";
+          list.style.display = "none";
+          return;
+        }
+
+        noOrders.style.display = "none";
+        list.style.display = "block";
+
+        list.innerHTML = orders.map(order => {
+          const statusLower = order.status.toLowerCase();
+          const dateStr = new Date(order.createdAt).toLocaleString();
+          const itemsHtml = order.items.map(i => `
+            <div style="display:flex; justify-content:space-between; font-size:0.9rem; padding: 4px 0; border-bottom: 1px dashed #eee;">
+              <span>${i.quantity}x ${escapeHtml(i.menuItemName)}</span>
+              <span>₹${parseFloat(i.price).toFixed(2)} each = <strong>₹${parseFloat(i.subtotal).toFixed(2)}</strong></span>
+            </div>
+          `).join('');
+
+          return `
+            <div class="card" style="margin-bottom: 18px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                <div>
+                  <strong style="font-size: 1.1rem;">Order #${order.id}</strong>
+                  <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 10px;">Placed on: ${dateStr}</span>
+                </div>
+                <div>
+                  <span class="badge badge-${statusLower}">${order.status}</span>
+                </div>
+              </div>
+
+              <!-- Order Flow Step Bar -->
+              ${order.status !== 'CANCELLED' ? `
+                <div class="status-steps" style="margin: 16px 0;">
+                  ${createStepHtml('PLACED', 'Placed', order.status)}
+                  ${createStepHtml('ACCEPTED', 'Accepted', order.status)}
+                  ${createStepHtml('PREPARING', 'Preparing', order.status)}
+                  ${createStepHtml('READY', 'Ready', order.status)}
+                  ${createStepHtml('COMPLETED', 'Completed', order.status)}
+                </div>
+              ` : `
+                <div class="alert alert-danger" style="padding: 8px 12px; margin-bottom: 12px;">This order was cancelled.</div>
+              `}
+
+              <!-- Items list -->
+              <div style="margin: 14px 0;">
+                <h4 style="font-size: 0.95rem; margin-bottom: 8px;">Ordered Items:</h4>
+                ${itemsHtml}
+              </div>
+
+              <!-- Bottom Bar -->
+              <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border-color);">
+                <div>
+                  <span style="font-size: 0.9rem; color: var(--text-muted);">Total Amount:</span>
+                  <strong style="font-size: 1.25rem; color: var(--primary); margin-left: 6px;">₹${parseFloat(order.totalAmount).toFixed(2)}</strong>
+                </div>
+                <div>
+                  ${order.cancellable ? `
+                    <button class="btn btn-danger btn-sm" onclick="cancelOrder(${order.id})">
+                      Cancel Order
+                    </button>
+                  ` : (order.status === 'PREPARING' ? `
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Preparing: cancellation locked</span>
+                  ` : '')}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        loading.textContent = "Error loading orders: " + (err.message || "Failed to fetch");
+      }
+    }
+
+    function createStepHtml(stepName, stepLabel, currentStatus) {
+      const steps = ['PLACED', 'ACCEPTED', 'PREPARING', 'READY', 'COMPLETED'];
+      const currentIdx = steps.indexOf(currentStatus);
+      const stepIdx = steps.indexOf(stepName);
+
+      let classes = 'status-step';
+      if (currentStatus === 'COMPLETED') {
+        classes += ' completed';
+      } else if (stepIdx < currentIdx) {
+        classes += ' completed';
+      } else if (stepIdx === currentIdx) {
+        classes += ' active';
+      }
+
+      return `
+        <div class="${classes}">
+          <div class="status-step-circle">${stepIdx + 1}</div>
+          <div>${stepLabel}</div>
+        </div>
+      `;
+    }
+
+    async function cancelOrder(orderId) {
+      if (!confirm(`Are you sure you want to cancel Order #${orderId}?`)) return;
+
+      try {
+        await Api.cancelOrder(orderId);
+        alert(`Order #${orderId} was successfully cancelled.`);
+        await loadOrders();
+      } catch (err) {
+        alert(err.message || "Failed to cancel order");
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>
