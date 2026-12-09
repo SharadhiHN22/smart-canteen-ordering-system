@@ -38,10 +38,12 @@ public class MenuItemService {
     @Transactional
     public MenuItemDto createMenuItem(MenuItemDto dto) {
         MenuItem item = new MenuItem(
-                dto.getName(),
-                dto.getDescription(),
+                dto.getName().trim(),
+                dto.getDescription() != null ? dto.getDescription().trim() : null,
                 dto.getPrice(),
-                dto.getAvailable() != null ? dto.getAvailable() : true
+                dto.getAvailable() != null ? dto.getAvailable() : true,
+                dto.getCategory(),
+                dto.getImageUrl()
         );
         MenuItem saved = menuItemRepository.save(item);
         return MenuItemDto.fromEntity(saved);
@@ -52,12 +54,16 @@ public class MenuItemService {
         MenuItem item = menuItemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu item not found with id: " + id));
 
-        item.setName(dto.getName());
-        item.setDescription(dto.getDescription());
+        item.setName(dto.getName().trim());
+        item.setDescription(dto.getDescription() != null ? dto.getDescription().trim() : null);
         item.setPrice(dto.getPrice());
         if (dto.getAvailable() != null) {
             item.setAvailable(dto.getAvailable());
         }
+        if (dto.getCategory() != null && !dto.getCategory().isBlank()) {
+            item.setCategory(dto.getCategory().trim());
+        }
+        item.setImageUrl((dto.getImageUrl() != null && !dto.getImageUrl().isBlank()) ? dto.getImageUrl().trim() : null);
 
         MenuItem updated = menuItemRepository.save(item);
         return MenuItemDto.fromEntity(updated);

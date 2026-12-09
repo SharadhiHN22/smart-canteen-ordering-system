@@ -33,17 +33,17 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new BadRequestException("An account with this email already exists");
         }
 
-        Role role = request.getRole() != null ? request.getRole() : Role.STUDENT;
-
+        // Public registration is strictly restricted to STUDENT accounts for security
         User user = new User(
-                request.getName(),
-                request.getEmail(),
+                request.getName().trim(),
+                normalizedEmail,
                 passwordEncoder.encode(request.getPassword()),
-                role
+                Role.STUDENT
         );
 
         User savedUser = userRepository.save(user);
@@ -53,7 +53,8 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {

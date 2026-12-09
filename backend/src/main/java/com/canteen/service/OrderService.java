@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,8 +38,11 @@ public class OrderService {
         Order order = new Order(user, BigDecimal.ZERO, OrderStatus.PLACED);
 
         for (OrderItemRequest itemReq : request.getItems()) {
-            if (itemReq.getQuantity() == null || itemReq.getQuantity() < 1) {
-                throw new BadRequestException("Quantity must be at least 1");
+            if (itemReq.getMenuItemId() == null) {
+                throw new BadRequestException("Menu item ID is required");
+            }
+            if (itemReq.getQuantity() == null || itemReq.getQuantity() < 1 || itemReq.getQuantity() > 50) {
+                throw new BadRequestException("Quantity must be between 1 and 50");
             }
 
             MenuItem menuItem = menuItemRepository.findById(itemReq.getMenuItemId())
@@ -58,7 +62,21 @@ public class OrderService {
 
         order.setTotalAmount(calculatedTotal);
         Order savedOrder = orderRepository.save(order);
+        if (savedOrder.getTokenNumber() == null || savedOrder.getTokenNumber().isBlank()) {
+            savedOrder.setTokenNumber(generateTokenNumber(savedOrder.getId()));
+        }
         return OrderResponse.fromEntity(savedOrder);
+    }
+
+    /**
+     * Generates a unique, concurrency-safe pickup token from the DB-assigned order ID.
+     * Since the order is only saved after all validations pass, failed orders never receive a token.
+     */
+    public static String generateTokenNumber(Long orderId) {
+        if (orderId == null) {
+            return "TKN-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        }
+        return String.format("TKN-%04d", orderId);
     }
 
     @Transactional(readOnly = true)

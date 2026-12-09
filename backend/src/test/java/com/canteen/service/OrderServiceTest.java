@@ -78,11 +78,36 @@ class OrderServiceTest {
 
         assertNotNull(response);
         assertEquals(100L, response.getId());
+        assertEquals("TKN-0100", response.getTokenNumber());
         assertEquals(new BigDecimal("180.00"), response.getTotalAmount());
         assertEquals(OrderStatus.PLACED, response.getStatus());
         assertEquals(2, response.getItems().size());
         assertTrue(response.isCancellable());
         verify(orderRepository, times(1)).save(any(Order.class));
+    }
+
+    @Test
+    @DisplayName("Should generate unique tokens for simultaneous orders")
+    void testUniqueTokensForMultipleOrders() {
+        OrderRequest req1 = new OrderRequest(List.of(new OrderItemRequest(1L, 1)));
+        OrderRequest req2 = new OrderRequest(List.of(new OrderItemRequest(2L, 1)));
+
+        when(menuItemRepository.findById(1L)).thenReturn(Optional.of(burger));
+        when(menuItemRepository.findById(2L)).thenReturn(Optional.of(coffee));
+
+        final long[] idSeq = {201L};
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            Order o = invocation.getArgument(0);
+            o.setId(idSeq[0]++);
+            return o;
+        });
+
+        OrderResponse res1 = orderService.createOrder(studentUser, req1);
+        OrderResponse res2 = orderService.createOrder(studentUser, req2);
+
+        assertEquals("TKN-0201", res1.getTokenNumber());
+        assertEquals("TKN-0202", res2.getTokenNumber());
+        assertNotEquals(res1.getTokenNumber(), res2.getTokenNumber());
     }
 
     @Test

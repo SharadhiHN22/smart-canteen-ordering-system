@@ -53,8 +53,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/menu/**").hasRole("ADMIN")
 
-                        // Order Endpoints (Authenticated Users: Student/Admin)
+                        // Order & Complaint Endpoints (Authenticated Users)
                         .requestMatchers("/api/orders/**").authenticated()
+                        .requestMatchers("/api/complaints/**").authenticated()
 
                         // Any other request
                         .anyRequest().authenticated()

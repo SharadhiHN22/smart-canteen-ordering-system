@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - Student Complaints</title>
+  <link rel="stylesheet" href="css/style.css?v=20261209c">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <span>🍽️ Smart Canteen</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Student Complaints &amp; Feedback</h1>
+        <p class="subtitle">Report food quality, hygiene, or service issues and track canteen staff responses</p>
+      </div>
+      <div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="loadMyComplaints()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div id="complaintSuccessBanner" class="alert alert-success" style="display: none;"></div>
+    <div id="complaintErrorBanner" class="alert alert-danger" style="display: none;"></div>
+
+    <div class="two-col-grid">
+      <!-- Submit Complaint Form -->
+      <div class="card">
+        <h2 style="font-size: 1.2rem; margin-bottom: 6px;">Submit a Complaint</h2>
+        <p class="subtitle" style="margin-bottom: 18px;">Your feedback goes directly to the canteen admin team.</p>
+
+        <form id="complaintForm" onsubmit="handleComplaintSubmit(event)">
+          <div class="form-group">
+            <label for="complaintCategory">Complaint Category</label>
+            <select id="complaintCategory" class="form-control" required>
+              <option value="">-- Select a category --</option>
+              <option value="FOOD_QUALITY">Food Quality</option>
+              <option value="FOOD_QUANTITY">Food Quantity</option>
+              <option value="HYGIENE">Hygiene</option>
+              <option value="LATE_SERVICE">Late Service</option>
+              <option value="WRONG_ORDER">Wrong Order</option>
+              <option value="STAFF_BEHAVIOUR">Staff Behaviour</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="complaintDescription">Description (minimum 5 characters)</label>
+            <textarea id="complaintDescription" class="form-control" rows="4" minlength="5" maxlength="2000" placeholder="Please describe what happened (include your order/token number if relevant)..." required oninput="updateCharCount()"></textarea>
+            <div style="text-align: right; font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+              <span id="descCharCount">0</span> / 2000
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="complaintPhoto">Optional Photo (JPEG, PNG, or WebP &bull; Max 2MB)</label>
+            <input type="file" id="complaintPhoto" class="form-control" accept="image/jpeg,image/png,image/webp" onchange="previewSelectedPhoto(event)">
+            <div id="photoPreviewWrap" style="display: none; margin-top: 10px; position: relative;">
+              <img id="photoPreviewImg" alt="Selected preview" style="max-width: 100%; max-height: 180px; border-radius: 10px; border: 1px solid var(--border-color); object-fit: cover;">
+              <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 6px;" onclick="clearSelectedPhoto()">Remove Photo</button>
+            </div>
+          </div>
+
+          <button type="submit" id="submitComplaintBtn" class="btn btn-primary" style="width: 100%;">
+            Submit Complaint
+          </button>
+        </form>
+      </div>
+
+      <!-- Complaint History -->
+      <div>
+        <div class="card" style="margin-bottom: 16px; padding: 16px 20px;">
+          <h2 style="font-size: 1.15rem;">My Complaint History</h2>
+          <p class="subtitle">Track status updates (Pending &rarr; In Progress &rarr; Resolved) and admin replies</p>
+        </div>
+
+        <div id="complaintsLoading" style="text-align: center; padding: 40px; color: var(--text-muted);">
+          <div style="font-size: 1.5rem; margin-bottom: 8px;">⏳</div>
+          Loading your complaints...
+        </div>
+
+        <div id="complaintsEmpty" class="empty-state" style="display: none;">
+          <span class="empty-state-icon">✅</span>
+          <h3 class="empty-state-title">No complaints submitted yet</h3>
+          <p class="empty-state-text">If you ever face an issue with food quality, quantity, hygiene, or service, submit a report using the form.</p>
+        </div>
+
+        <div id="complaintsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Viewer Modal -->
+  <div class="modal" id="photoModal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3 id="photoModalTitle">Uploaded Complaint Photo</h3>
+        <button type="button" class="close-btn" onclick="closePhotoModal()">&times;</button>
+      </div>
+      <div style="text-align: center;">
+        <img id="modalPhotoImg" alt="Complaint Attachment" style="max-width: 100%; max-height: 70vh; border-radius: 10px; border: 1px solid var(--border-color);">
+      </div>
+    </div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; Counter Pickup Only &bull; College ABL Project</footer>
+
+  <script src="js/api.js?v=20261209c"></script>
+  <script src="js/auth.js?v=20261209c"></script>
+  <script>
+    let currentModalBlobUrl = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      Auth.initNavbar("complaints");
+      if (!Auth.requireStudent()) return;
+      await loadMyComplaints();
+    });
+
+    function updateCharCount() {
+      const len = document.getElementById("complaintDescription").value.length;
+      document.getElementById("descCharCount").textContent = len;
+    }
+
+    function previewSelectedPhoto(event) {
+      const file = event.target.files[0];
+      const wrap = document.getElementById("photoPreviewWrap");
+      const img = document.getElementById("photoPreviewImg");
+
+      if (!file) {
+        wrap.style.display = "none";
+        return;
+      }
+
+      const allowed = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowed.includes(file.type)) {
+        UI.toast("Please choose a JPEG, PNG, or WebP image.", "error");
+        clearSelectedPhoto();
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        UI.toast("Image exceeds the 2MB limit.", "error");
+        clearSelectedPhoto();
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        img.src = e.target.result;
+        wrap.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedPhoto() {
+      document.getElementById("complaintPhoto").value = "";
+      document.getElementById("photoPreviewWrap").style.display = "none";
+      document.getElementById("photoPreviewImg").src = "";
+    }
+
+    async function handleComplaintSubmit(e) {
+      e.preventDefault();
+      const successBanner = document.getElementById("complaintSuccessBanner");
+      const errorBanner = document.getElementById("complaintErrorBanner");
+      successBanner.style.display = "none";
+      errorBanner.style.display = "none";
+
+      const category = document.getElementById("complaintCategory").value;
+      const description = document.getElementById("complaintDescription").value.trim();
+      const photoFile = document.getElementById("complaintPhoto").files[0];
+
+      if (!category) {
+        errorBanner.textContent = "Please select a complaint category.";
+        errorBanner.style.display = "flex";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("category", category);
+      formData.append("description", description);
+      if (photoFile) {
+        formData.append("photo", photoFile);
+      }
+
+      const btn = document.getElementById("submitComplaintBtn");
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+
+      try {
+        const res = await Api.submitComplaint(formData);
+        const created = res.data;
+        document.getElementById("complaintForm").reset();
+        updateCharCount();
+        clearSelectedPhoto();
+
+        successBanner.innerHTML = `<span>✓</span><div><strong>Complaint #${created.id} submitted!</strong> Status: ${UI.getComplaintStatusLabel(created.status)}. Our canteen team will review it shortly.</div>`;
+        successBanner.style.display = "flex";
+        UI.toast("Complaint submitted successfully!", "success");
+        await loadMyComplaints();
+      } catch (err) {
+        errorBanner.textContent = err.message || "Failed to submit complaint.";
+        errorBanner.style.display = "flex";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Complaint";
+      }
+    }
+
+    async function loadMyComplaints() {
+      const loading = document.getElementById("complaintsLoading");
+      const empty = document.getElementById("complaintsEmpty");
+      const list = document.getElementById("complaintsList");
+
+      loading.style.display = "block";
+      empty.style.display = "none";
+      list.innerHTML = "";
+
+      try {
+        const res = await Api.getMyComplaints();
+        const complaints = res.data || [];
+        loading.style.display = "none";
+
+        if (complaints.length === 0) {
+          empty.style.display = "block";
+          return;
+        }
+
+        list.innerHTML = complaints.map(c => {
+          const dt = UI.formatDateTime(c.createdAt);
+          const statusClass = c.status.toLowerCase();
+          return `
+            <div class="order-card">
+              <div class="order-card-header">
+                <div>
+                  <div class="order-id-title">
+                    <span>Complaint #${c.id}</span>
+                    <span class="pill-btn" style="padding: 3px 10px; font-size: 0.78rem; cursor: default;">${UI.escapeHtml(c.categoryLabel || c.category)}</span>
+                  </div>
+                  <div class="order-meta">Submitted on ${dt.date} at ${dt.time}</div>
+                </div>
+                <span class="badge badge-${statusClass}">${UI.getComplaintStatusLabel(c.status)}</span>
+              </div>
+
+              <p style="margin-top: 12px; color: var(--text-main); font-size: 0.95rem; white-space: pre-wrap;">${UI.escapeHtml(c.description)}</p>
+
+              ${c.hasPhoto ? `
+                <div style="margin-top: 12px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="viewPhoto(${c.id})">
+                    🖼️ View Attached Photo (${UI.escapeHtml(c.photoFileName || 'photo')})
+                  </button>
+                </div>
+              ` : ""}
+
+              ${c.adminResponse ? `
+                <div class="admin-response-box">
+                  <strong>Canteen Admin Response:</strong><br>
+                  <span>${UI.escapeHtml(c.adminResponse)}</span>
+                </div>
+              ` : `
+                <div style="margin-top: 12px; font-size: 0.84rem; color: var(--text-muted);">
+                  ⏳ Awaiting response from canteen admin.
+                </div>
+              `}
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        loading.style.display = "none";
+        document.getElementById("complaintErrorBanner").textContent = "Failed to load complaints: " + err.message;
+        document.getElementById("complaintErrorBanner").style.display = "flex";
+      }
+    }
+
+    async function viewPhoto(complaintId) {
+      try {
+        if (currentModalBlobUrl) {
+          URL.revokeObjectURL(currentModalBlobUrl);
+        }
+        currentModalBlobUrl = await Api.getComplaintPhotoUrl(complaintId);
+        document.getElementById("photoModalTitle").textContent = `Complaint #${complaintId} Photo`;
+        document.getElementById("modalPhotoImg").src = currentModalBlobUrl;
+        document.getElementById("photoModal").classList.add("active");
+      } catch (err) {
+        UI.toast(err.message || "Failed to load photo", "error");
+      }
+    }
+
+    function closePhotoModal() {
+      document.getElementById("photoModal").classList.remove("active");
+      if (currentModalBlobUrl) {
+        URL.revokeObjectURL(currentModalBlobUrl);
+        currentModalBlobUrl = null;
+      }
+    }
+  </script>
+</body>
+</html>

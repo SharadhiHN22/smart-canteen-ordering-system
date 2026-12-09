@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - Admin Login</title>
+  <link rel="stylesheet" href="css/style.css?v=20261209c">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="admin-login.html" class="brand">
+      <span>🛡️ Smart Canteen Admin</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container" style="max-width: 470px; margin-top: 36px;">
+    <div class="card" style="padding: 28px; border-top: 4px solid var(--secondary);">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div style="font-size: 2.3rem; margin-bottom: 6px;">🛡️</div>
+        <h1 style="font-size: 1.5rem; font-weight: 800;">Admin &amp; Staff Login</h1>
+        <p class="subtitle">Authorized canteen staff portal for order tokens, menu items, and student complaints</p>
+      </div>
+
+      <div id="authAlert" class="alert alert-danger" style="display: none;"></div>
+
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
+        <div class="form-group">
+          <label for="adminEmail">Admin Email</label>
+          <input type="email" id="adminEmail" class="form-control" placeholder="e.g. admin@canteen.com" required>
+        </div>
+        <div class="form-group">
+          <label for="adminPassword">Password</label>
+          <input type="password" id="adminPassword" class="form-control" placeholder="Enter admin password" required>
+        </div>
+        <button type="submit" id="adminLoginBtn" class="btn btn-success" style="width: 100%; margin-top: 8px;">Login to Admin Dashboard</button>
+      </form>
+
+      <div style="margin-top: 18px; padding: 12px 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; font-size: 0.83rem; color: #166534;">
+        <strong>Demo Admin Account:</strong><br>
+        Email: <code>admin@canteen.com</code> &bull; Password: <code>admin123</code>
+      </div>
+
+      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color); text-align: center; font-size: 0.9rem;">
+        Are you a student? <a href="student-login.html" style="color: var(--primary); font-weight: 700; text-decoration: none;">Go to Student Login &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; Counter Pickup Only &bull; College ABL Project</footer>
+
+  <script src="js/api.js?v=20261209c"></script>
+  <script src="js/auth.js?v=20261209c"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      Auth.initNavbar("admin-login");
+      const user = Api.getUser();
+      if (user && Api.getToken()) {
+        window.location.href = user.role === "ADMIN" ? "admin.html" : "index.html";
+      }
+    });
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const alertBox = document.getElementById("authAlert");
+      const btn = document.getElementById("adminLoginBtn");
+      alertBox.style.display = "none";
+
+      const email = document.getElementById("adminEmail").value.trim();
+      const password = document.getElementById("adminPassword").value;
+
+      btn.disabled = true;
+      btn.textContent = "Verifying Admin Access...";
+
+      try {
+        const res = await Api.login(email, password);
+        const user = res.data.user;
+        if (!user || user.role !== "ADMIN") {
+          Api.clearAuth();
+          alertBox.innerHTML = `<span>!</span><div>Access denied: This login is restricted to Canteen Administrators. Students should sign in via <a href="student-login.html" style="color:#991b1b; font-weight:700;">Student Login</a>.</div>`;
+          alertBox.style.display = "flex";
+          btn.disabled = false;
+          btn.textContent = "Login to Admin Dashboard";
+          return;
+        }
+        Api.setAuth(res.data.token, user);
+        window.location.href = "admin.html";
+      } catch (err) {
+        alertBox.textContent = err.message || "Invalid admin credentials.";
+        alertBox.style.display = "flex";
+        btn.disabled = false;
+        btn.textContent = "Login to Admin Dashboard";
+      }
+    }
+  </script>
+</body>
+</html>

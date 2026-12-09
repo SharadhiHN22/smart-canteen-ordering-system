@@ -24,6 +24,12 @@ public class MenuItem {
     @Column(nullable = false)
     private Boolean available = true;
 
+    @Column(length = 50)
+    private String category = "Snacks";
+
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -38,6 +44,16 @@ public class MenuItem {
         this.description = description;
         this.price = price;
         this.available = available != null ? available : true;
+        this.category = "Snacks";
+    }
+
+    public MenuItem(String name, String description, BigDecimal price, Boolean available, String category, String imageUrl) {
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.available = available != null ? available : true;
+        this.category = (category != null && !category.isBlank()) ? category.trim() : "Snacks";
+        this.imageUrl = (imageUrl != null && !imageUrl.isBlank()) ? imageUrl.trim() : null;
     }
 
     @PrePersist
@@ -89,6 +105,22 @@ public class MenuItem {
 
     public void setAvailable(Boolean available) {
         this.available = available;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public LocalDateTime getCreatedAt() {

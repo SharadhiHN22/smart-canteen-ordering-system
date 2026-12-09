@@ -78,6 +78,25 @@ class AuthServiceTest {
     }
 
     @Test
+    @DisplayName("Should force STUDENT role even if ADMIN is requested on public registration")
+    void testRegisterForcesStudentRole() {
+        RegisterRequest request = new RegisterRequest("Sneaky User", "sneaky@college.edu", "password123", Role.ADMIN);
+
+        when(userRepository.existsByEmail("sneaky@college.edu")).thenReturn(false);
+        when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User u = invocation.getArgument(0);
+            u.setId(2L);
+            return u;
+        });
+        when(tokenProvider.generateToken(any(User.class))).thenReturn("mock.jwt.token");
+
+        AuthResponse response = authService.register(request);
+
+        assertEquals(Role.STUDENT, response.getUser().getRole());
+    }
+
+    @Test
     @DisplayName("Should successfully login with valid credentials")
     void testLoginSuccess() {
         LoginRequest request = new LoginRequest("john@college.edu", "password123");

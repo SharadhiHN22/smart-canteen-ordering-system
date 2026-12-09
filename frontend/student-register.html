@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - Student Registration</title>
+  <link rel="stylesheet" href="css/style.css?v=20261209c">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <span>🍽️ Smart Canteen</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container" style="max-width: 470px; margin-top: 36px;">
+    <div class="card" style="padding: 28px;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div style="font-size: 2.3rem; margin-bottom: 6px;">📝</div>
+        <h1 style="font-size: 1.5rem; font-weight: 800;">Student Registration</h1>
+        <p class="subtitle">Create your Smart Canteen student account to place counter pickup orders</p>
+      </div>
+
+      <div id="authAlert" class="alert alert-danger" style="display: none;"></div>
+
+      <form id="studentRegisterForm" onsubmit="handleStudentRegister(event)">
+        <div class="form-group">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" class="form-control" minlength="2" placeholder="e.g. Aarav Sharma" required>
+        </div>
+        <div class="form-group">
+          <label for="regEmail">College Email</label>
+          <input type="email" id="regEmail" class="form-control" placeholder="e.g. yourname@college.edu" required>
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password (minimum 6 characters)</label>
+          <input type="password" id="regPassword" class="form-control" minlength="6" placeholder="Choose a strong password" required>
+        </div>
+        <button type="submit" id="regSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Create Student Account</button>
+      </form>
+
+      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 10px; text-align: center; font-size: 0.9rem;">
+        <div>
+          Already have a student account? <a href="student-login.html" style="color: var(--primary); font-weight: 700; text-decoration: none;">Student Login &rarr;</a>
+        </div>
+        <div>
+          Canteen staff or admin? <a href="admin-login.html" style="color: var(--secondary); font-weight: 700; text-decoration: none;">Go to Admin Login &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; Counter Pickup Only &bull; College ABL Project</footer>
+
+  <script src="js/api.js?v=20261209c"></script>
+  <script src="js/auth.js?v=20261209c"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      Auth.initNavbar("student-register");
+      const user = Api.getUser();
+      if (user && Api.getToken()) {
+        window.location.href = user.role === "ADMIN" ? "admin.html" : "index.html";
+      }
+    });
+
+    async function handleStudentRegister(e) {
+      e.preventDefault();
+      const alertBox = document.getElementById("authAlert");
+      const btn = document.getElementById("regSubmitBtn");
+      alertBox.style.display = "none";
+
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      btn.disabled = true;
+      btn.textContent = "Creating account...";
+
+      try {
+        const res = await Api.register(name, email, password);
+        Api.setAuth(res.data.token, res.data.user);
+        UI.toast("Registration successful! Redirecting to Student Dashboard...", "success");
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 400);
+      } catch (err) {
+        alertBox.textContent = err.message || "Registration failed.";
+        alertBox.style.display = "flex";
+        btn.disabled = false;
+        btn.textContent = "Create Student Account";
+      }
+    }
+  </script>
+</body>
+</html>

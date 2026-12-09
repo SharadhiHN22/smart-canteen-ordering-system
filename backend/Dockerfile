@@ -10,12 +10,11 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
-# Environment variables with container/k8s friendly defaults
-ENV DB_HOST=mysql-service \
-    DB_PORT=3306 \
+# Non-secret PostgreSQL & server defaults (pass DB_PASSWORD and JWT_SECRET at runtime)
+ENV DB_HOST=postgres \
+    DB_PORT=5432 \
     DB_NAME=smart_canteen \
-    DB_USERNAME=root \
-    DB_PASSWORD=root \
+    DB_USERNAME=postgres \
     PORT=8080
 
 EXPOSE 8080

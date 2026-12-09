@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Canteen - My Cart</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261209c">
 </head>
 <body>
   <nav class="navbar">
@@ -14,18 +14,45 @@
     <ul class="nav-links" id="navLinks"></ul>
   </nav>
 
-  <div class="container" style="max-width: 800px;">
+  <div class="container" style="max-width: 840px;">
     <div class="page-header">
       <div>
         <h1 class="page-title">Shopping Cart</h1>
-        <p class="subtitle">Review your selected items and confirm your order</p>
+        <p class="subtitle">Review your selected items and confirm your canteen counter pickup order</p>
       </div>
       <div>
-        <button class="btn btn-secondary btn-sm" onclick="clearCart()">Empty Cart</button>
+        <button type="button" id="clearCartBtn" class="btn btn-secondary btn-sm" onclick="clearCart()">Empty Cart</button>
       </div>
     </div>
 
+    <div class="alert alert-info">
+      <span>🏫</span>
+      <div><strong>College Canteen Counter Pickup:</strong> Orders are freshly prepared for counter collection. No home delivery—you will receive a unique <strong>Pickup Token</strong> after placing your order.</div>
+    </div>
+
     <div id="cartAlert" class="alert alert-danger" style="display: none;"></div>
+
+    <!-- Order Confirmation Panel (shown immediately after placing an order) -->
+    <div id="orderConfirmationCard" class="card" style="display: none; border: 2px solid #22c55e;">
+      <div style="text-align: center;">
+        <div style="font-size: 2.5rem; margin-bottom: 6px;">🎉</div>
+        <h2 style="color: var(--secondary); margin-bottom: 6px;">Order Placed Successfully!</h2>
+        <p class="subtitle">Show this pickup token at the canteen counter when your order is ready.</p>
+
+        <div class="token-spotlight">
+          <div class="token-spotlight-label">Your Canteen Pickup Token</div>
+          <div class="token-spotlight-code" id="confirmTokenNumber">TKN-0000</div>
+          <div style="font-size: 0.88rem; color: #7c2d12;" id="confirmOrderMeta"></div>
+        </div>
+
+        <div id="confirmItemsList" class="order-items-box" style="text-align: left;"></div>
+
+        <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 18px;">
+          <a href="orders.html" class="btn btn-primary">Track Live Order Status &rarr;</a>
+          <a href="menu.html" class="btn btn-secondary">Order More Food</a>
+        </div>
+      </div>
+    </div>
 
     <div class="card" id="cartCard">
       <div id="cartTableWrapper" class="table-responsive">
@@ -34,7 +61,7 @@
             <tr>
               <th>Item</th>
               <th>Price</th>
-              <th style="width: 140px;">Quantity</th>
+              <th style="width: 150px;">Quantity</th>
               <th>Subtotal</th>
               <th>Action</th>
             </tr>
@@ -43,29 +70,33 @@
         </table>
       </div>
 
-      <div id="emptyCartMsg" style="display: none; text-align: center; padding: 40px;">
-        <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 16px;">Your cart is currently empty!</p>
+      <div id="emptyCartMsg" class="empty-state" style="display: none; border: none; padding: 30px 10px;">
+        <span class="empty-state-icon">🛒</span>
+        <h3 class="empty-state-title">Your cart is empty</h3>
+        <p class="empty-state-text">Browse today's canteen menu and add delicious meals, snacks, or drinks to get started.</p>
         <a href="menu.html" class="btn btn-primary">Browse Canteen Menu</a>
       </div>
 
-      <div id="cartSummary" style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+      <div id="cartSummary" style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
-          <span style="font-size: 0.95rem; color: var(--text-muted);">Grand Total:</span>
+          <span style="font-size: 0.92rem; color: var(--text-muted);">Grand Total (Verified by Server):</span>
           <div style="font-size: 1.7rem; font-weight: 800; color: var(--primary);" id="grandTotalText">₹0.00</div>
         </div>
-        <div>
-          <button id="placeOrderBtn" class="btn btn-primary" onclick="placeOrder()">Place Order &rarr;</button>
+        <div style="display: flex; gap: 10px;">
+          <a href="menu.html" class="btn btn-secondary">Add More Items</a>
+          <button type="button" id="placeOrderBtn" class="btn btn-primary" onclick="placeOrder()">Place Order &rarr;</button>
         </div>
       </div>
     </div>
   </div>
 
-  <footer>Smart Canteen Ordering System &bull; College ABL Project</footer>
+  <footer>Smart Canteen Ordering System &bull; Counter Pickup Only &bull; College ABL Project</footer>
 
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
+  <script src="js/api.js?v=20261209c"></script>
+  <script src="js/auth.js?v=20261209c"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      if (!Auth.guardStudentPage()) return;
       Auth.initNavbar("cart");
       renderCart();
     });
@@ -77,14 +108,17 @@
       const tableWrapper = document.getElementById("cartTableWrapper");
       const summary = document.getElementById("cartSummary");
       const grandTotal = document.getElementById("grandTotalText");
+      const clearBtn = document.getElementById("clearCartBtn");
 
       if (items.length === 0) {
         tableWrapper.style.display = "none";
         summary.style.display = "none";
         emptyMsg.style.display = "block";
+        clearBtn.style.display = "none";
         return;
       }
 
+      clearBtn.style.display = "inline-flex";
       tableWrapper.style.display = "block";
       summary.style.display = "flex";
       emptyMsg.style.display = "none";
@@ -93,22 +127,25 @@
         const subtotal = parseFloat(item.price) * item.quantity;
         return `
           <tr>
-            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td>
+              <strong>${UI.escapeHtml(item.name)}</strong>
+              <div style="font-size: 0.78rem; color: var(--text-muted);">${UI.escapeHtml(item.category || "Snacks")}</div>
+            </td>
             <td>₹${parseFloat(item.price).toFixed(2)}</td>
             <td>
               <div class="qty-control">
-                <button class="qty-btn" onclick="updateItemQty(${item.id}, ${item.quantity - 1})">-</button>
-                <span style="font-weight: 600; min-width: 20px; text-align: center;">${item.quantity}</span>
-                <button class="qty-btn" onclick="updateItemQty(${item.id}, ${item.quantity + 1})">+</button>
+                <button type="button" class="qty-btn" onclick="updateItemQty(${item.id}, ${item.quantity - 1})">-</button>
+                <span class="qty-count">${item.quantity}</span>
+                <button type="button" class="qty-btn" onclick="updateItemQty(${item.id}, ${item.quantity + 1})">+</button>
               </div>
             </td>
             <td><strong>₹${subtotal.toFixed(2)}</strong></td>
             <td>
-              <button class="btn btn-danger btn-sm" onclick="removeItem(${item.id})">Remove</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removeItem(${item.id})">Remove</button>
             </td>
           </tr>
         `;
-      }).join('');
+      }).join("");
 
       grandTotal.textContent = `₹${Cart.getTotal().toFixed(2)}`;
     }
@@ -121,10 +158,12 @@
     function removeItem(itemId) {
       Cart.remove(itemId);
       renderCart();
+      UI.toast("Item removed from cart", "warning");
     }
 
     function clearCart() {
-      if (confirm("Are you sure you want to clear your cart?")) {
+      if (Cart.get().length === 0) return;
+      if (confirm("Are you sure you want to empty your cart?")) {
         Cart.clear();
         renderCart();
       }
@@ -135,15 +174,16 @@
       alertBox.style.display = "none";
 
       const user = Api.getUser();
-      if (!user) {
-        alert("Please login first to place an order.");
-        window.location.href = "login.html";
+      if (!user || !Api.getToken()) {
+        UI.toast("Please sign in as a student to place an order.", "warning");
+        setTimeout(() => { window.location.href = "student-login.html"; }, 500);
         return;
       }
 
       const items = Cart.get();
       if (items.length === 0) {
-        alert("Your cart is empty.");
+        alertBox.textContent = "Your cart is empty.";
+        alertBox.style.display = "flex";
         return;
       }
 
@@ -160,19 +200,37 @@
         const res = await Api.placeOrder(orderPayload);
         const order = res.data;
         Cart.clear();
-        alert(`Order placed successfully!\nOrder ID: #${order.id}\nStatus: ${order.status}\nTotal: ₹${parseFloat(order.totalAmount).toFixed(2)}`);
-        window.location.href = "orders.html";
+        renderCart();
+        showOrderConfirmation(order);
+        UI.toast(`Order #${order.id} placed! Token: ${order.tokenNumber}`, "success");
       } catch (err) {
         alertBox.textContent = err.message || "Failed to place order.";
-        alertBox.style.display = "block";
+        alertBox.style.display = "flex";
         btn.disabled = false;
         btn.textContent = "Place Order →";
       }
     }
 
-    function escapeHtml(str) {
-      if (!str) return '';
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    function showOrderConfirmation(order) {
+      document.getElementById("cartCard").style.display = "none";
+      const confirmCard = document.getElementById("orderConfirmationCard");
+      confirmCard.style.display = "block";
+
+      document.getElementById("confirmTokenNumber").textContent = order.tokenNumber || `TKN-${String(order.id).padStart(4, "0")}`;
+      document.getElementById("confirmOrderMeta").textContent =
+        `Order #${order.id} • Status: ${UI.getOrderStatusLabel(order.status)} • Total Paid: ₹${parseFloat(order.totalAmount).toFixed(2)}`;
+
+      const itemsHtml = (order.items || []).map(i => `
+        <div class="order-item-row">
+          <span><strong>${i.quantity}x</strong> ${UI.escapeHtml(i.menuItemName)}</span>
+          <strong>₹${parseFloat(i.subtotal).toFixed(2)}</strong>
+        </div>
+      `).join("");
+
+      document.getElementById("confirmItemsList").innerHTML = `
+        <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Order Summary</div>
+        ${itemsHtml}
+      `;
     }
   </script>
 </body>

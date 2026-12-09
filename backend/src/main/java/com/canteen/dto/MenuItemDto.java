@@ -20,6 +20,8 @@ public class MenuItemDto {
     private BigDecimal price;
 
     private Boolean available = true;
+    private String category = "Snacks";
+    private String imageUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -28,11 +30,18 @@ public class MenuItemDto {
 
     public MenuItemDto(Long id, String name, String description, BigDecimal price, Boolean available,
                        LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, name, description, price, available, "Snacks", null, createdAt, updatedAt);
+    }
+
+    public MenuItemDto(Long id, String name, String description, BigDecimal price, Boolean available,
+                       String category, String imageUrl, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.price = price;
         this.available = available != null ? available : true;
+        this.category = (category != null && !category.isBlank()) ? category.trim() : "Snacks";
+        this.imageUrl = (imageUrl != null && !imageUrl.isBlank()) ? imageUrl.trim() : null;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -45,6 +54,8 @@ public class MenuItemDto {
                 item.getDescription(),
                 item.getPrice(),
                 item.getAvailable(),
+                item.getCategory(),
+                item.getImageUrl(),
                 item.getCreatedAt(),
                 item.getUpdatedAt()
         );
@@ -88,6 +99,22 @@ public class MenuItemDto {
 
     public void setAvailable(Boolean available) {
         this.available = available;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public LocalDateTime getCreatedAt() {

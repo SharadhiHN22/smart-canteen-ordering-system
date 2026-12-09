@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Canteen - Student Login</title>
+  <link rel="stylesheet" href="css/style.css?v=20261209c">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="brand">
+      <span>🍽️ Smart Canteen</span>
+    </a>
+    <ul class="nav-links" id="navLinks"></ul>
+  </nav>
+
+  <div class="container" style="max-width: 470px; margin-top: 36px;">
+    <div class="card" style="padding: 28px;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div style="font-size: 2.3rem; margin-bottom: 6px;">🎓</div>
+        <h1 style="font-size: 1.5rem; font-weight: 800;">Student Login</h1>
+        <p class="subtitle">Sign in to browse the canteen menu, manage your cart, track tokens, and submit complaints</p>
+      </div>
+
+      <div id="authAlert" class="alert alert-danger" style="display: none;"></div>
+
+      <form id="studentLoginForm" onsubmit="handleStudentLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">Student College Email</label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="e.g. student@canteen.com" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required>
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Login as Student</button>
+      </form>
+
+      <div style="margin-top: 18px; padding: 12px 14px; background: #f9fafb; border: 1px solid var(--border-color); border-radius: 10px; font-size: 0.83rem; color: #4b5563;">
+        <strong>Demo Student Account:</strong><br>
+        Email: <code>student@canteen.com</code> &bull; Password: <code>student123</code>
+      </div>
+
+      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 10px; text-align: center; font-size: 0.9rem;">
+        <div>
+          New student? <a href="student-register.html" style="color: var(--primary); font-weight: 700; text-decoration: none;">Create Student Account &rarr;</a>
+        </div>
+        <div>
+          Canteen staff or admin? <a href="admin-login.html" style="color: var(--secondary); font-weight: 700; text-decoration: none;">Go to Admin Login &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Smart Canteen Ordering System &bull; Counter Pickup Only &bull; College ABL Project</footer>
+
+  <script src="js/api.js?v=20261209c"></script>
+  <script src="js/auth.js?v=20261209c"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      Auth.initNavbar("student-login");
+      const user = Api.getUser();
+      if (user && Api.getToken()) {
+        window.location.href = user.role === "ADMIN" ? "admin.html" : "index.html";
+      }
+    });
+
+    async function handleStudentLogin(e) {
+      e.preventDefault();
+      const alertBox = document.getElementById("authAlert");
+      const btn = document.getElementById("loginSubmitBtn");
+      alertBox.style.display = "none";
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        const res = await Api.login(email, password);
+        const user = res.data.user;
+        if (!user || user.role !== "STUDENT") {
+          Api.clearAuth();
+          alertBox.innerHTML = `<span>!</span><div>This login page is for students only. Please use <a href="admin-login.html" style="color:#991b1b; font-weight:700;">Admin Login</a> for staff accounts.</div>`;
+          alertBox.style.display = "flex";
+          btn.disabled = false;
+          btn.textContent = "Login as Student";
+          return;
+        }
+        Api.setAuth(res.data.token, user);
+        window.location.href = "index.html";
+      } catch (err) {
+        alertBox.textContent = err.message || "Invalid email or password.";
+        alertBox.style.display = "flex";
+        btn.disabled = false;
+        btn.textContent = "Login as Student";
+      }
+    }
+  </script>
+</body>
+</html>

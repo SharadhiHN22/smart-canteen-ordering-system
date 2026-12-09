@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Canteen - Admin Portal</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261209c">
 </head>
 <body>
   <nav class="navbar">
-    <a href="index.html" class="brand">
+    <a href="admin.html" class="brand">
       <span>🍽️ Smart Canteen Admin</span>
     </a>
     <ul class="nav-links" id="navLinks"></ul>
@@ -18,17 +18,39 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">Admin Management Portal</h1>
-        <p class="subtitle">Manage canteen food items, availability, and live order progression</p>
+        <p class="subtitle">Manage pickup tokens, live kitchen orders, food menu, and student complaints</p>
       </div>
-      <div>
-        <button class="btn btn-primary" onclick="openAddMenuModal()">+ Add New Food Item</button>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="refreshAllAdmin()">↻ Refresh All</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openAddMenuModal()">+ Add Food Item</button>
+      </div>
+    </div>
+
+    <!-- Live Counters -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">New Placed Orders</div>
+        <div class="stat-value" id="statPlaced" style="color: #1e40af;">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Preparing in Kitchen</div>
+        <div class="stat-value" id="statPreparing" style="color: #b45309;">0</div>
+      </div>
+      <div class="stat-card" style="border-color: #34d399; background: #f0fdf4;">
+        <div class="stat-label" style="color: #065f46;">Ready for Collection</div>
+        <div class="stat-value" id="statReady" style="color: #047857;">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Open Complaints</div>
+        <div class="stat-value" id="statComplaints" style="color: var(--primary);">0</div>
       </div>
     </div>
 
     <!-- Navigation Tabs -->
-    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-      <button id="tabOrdersBtn" class="btn btn-primary" onclick="switchAdminTab('orders')">Manage Orders</button>
-      <button id="tabMenuBtn" class="btn btn-secondary" onclick="switchAdminTab('menu')">Manage Food Menu</button>
+    <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+      <button type="button" id="tabOrdersBtn" class="btn btn-primary" onclick="switchAdminTab('orders')">🎟️ Manage Orders</button>
+      <button type="button" id="tabMenuBtn" class="btn btn-secondary" onclick="switchAdminTab('menu')">🍽️ Manage Food Menu</button>
+      <button type="button" id="tabComplaintsBtn" class="btn btn-secondary" onclick="switchAdminTab('complaints')">📝 Manage Complaints</button>
     </div>
 
     <div id="adminAlert" class="alert alert-danger" style="display: none;"></div>
@@ -37,19 +59,22 @@
     <div id="ordersSection">
       <div class="card" style="margin-bottom: 20px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <h3 style="font-size: 1.15rem;">Live Incoming Orders</h3>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <label style="font-size: 0.9rem; font-weight: 600;">Filter by Status:</label>
-            <select id="statusFilter" class="form-control" style="width: 160px; padding: 6px 10px;" onchange="loadAdminOrders()">
+          <div>
+            <h3 style="font-size: 1.15rem;">Incoming Canteen Orders &amp; Pickup Tokens</h3>
+            <p class="subtitle">Track status: Order Placed &rarr; Accepted &rarr; Preparing &rarr; Ready for Collection &rarr; Completed</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <label for="statusFilter" style="font-size: 0.9rem; font-weight: 600;">Status:</label>
+            <select id="statusFilter" class="form-control" style="width: 195px; padding: 7px 12px;" onchange="loadAdminOrders()">
               <option value="">All Statuses</option>
-              <option value="PLACED">PLACED</option>
-              <option value="ACCEPTED">ACCEPTED</option>
-              <option value="PREPARING">PREPARING</option>
-              <option value="READY">READY</option>
-              <option value="COMPLETED">COMPLETED</option>
-              <option value="CANCELLED">CANCELLED</option>
+              <option value="PLACED">Order Placed</option>
+              <option value="ACCEPTED">Order Accepted</option>
+              <option value="PREPARING">Preparing</option>
+              <option value="READY">Ready for Collection</option>
+              <option value="COMPLETED">Completed / Collected</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
-            <button class="btn btn-secondary btn-sm" onclick="loadAdminOrders()">Refresh</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadAdminOrders()">Refresh</button>
           </div>
         </div>
       </div>
@@ -64,13 +89,17 @@
     <!-- TAB 2: MANAGE MENU -->
     <div id="menuSection" style="display: none;">
       <div class="card">
-        <h3 style="margin-bottom: 16px;">Current Menu Items</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+          <h3>Current Menu Items</h3>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openAddMenuModal()">+ Add New Item</button>
+        </div>
         <div class="table-responsive">
           <table>
             <thead>
               <tr>
                 <th>ID</th>
                 <th>Name</th>
+                <th>Category</th>
                 <th>Description</th>
                 <th>Price</th>
                 <th>Availability</th>
@@ -82,6 +111,34 @@
         </div>
       </div>
     </div>
+
+    <!-- TAB 3: MANAGE COMPLAINTS -->
+    <div id="complaintsSection" style="display: none;">
+      <div class="card" style="margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h3 style="font-size: 1.15rem;">Student Complaints &amp; Responses</h3>
+            <p class="subtitle">Review issues, view uploaded photos, and respond to students</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <label for="complaintStatusFilter" style="font-size: 0.9rem; font-weight: 600;">Status:</label>
+            <select id="complaintStatusFilter" class="form-control" style="width: 170px; padding: 7px 12px;" onchange="loadAdminComplaints()">
+              <option value="">All Complaints</option>
+              <option value="PENDING">Pending</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="RESOLVED">Resolved</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadAdminComplaints()">Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminComplaintsLoading" style="text-align: center; padding: 40px; color: var(--text-muted);">
+        Loading student complaints...
+      </div>
+
+      <div id="adminComplaintsList" style="display: none;"></div>
+    </div>
   </div>
 
   <!-- ADD / EDIT MENU ITEM MODAL -->
@@ -89,7 +146,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="modalTitle">Add Food Item</h3>
-        <button class="close-btn" onclick="closeMenuModal()">&times;</button>
+        <button type="button" class="close-btn" onclick="closeMenuModal()">&times;</button>
       </div>
       <form id="menuItemForm" onsubmit="handleSaveMenuItem(event)">
         <input type="hidden" id="editItemId">
@@ -98,12 +155,26 @@
           <input type="text" id="foodName" class="form-control" placeholder="e.g. Masala Dosa" required>
         </div>
         <div class="form-group">
+          <label for="foodCategory">Category</label>
+          <select id="foodCategory" class="form-control" required>
+            <option value="South Indian">South Indian</option>
+            <option value="Snacks">Snacks</option>
+            <option value="Meals">Meals</option>
+            <option value="Fast Food">Fast Food</option>
+            <option value="Beverages">Beverages</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label for="foodDesc">Description</label>
           <textarea id="foodDesc" class="form-control" rows="3" placeholder="Ingredients, special recipe notes, etc."></textarea>
         </div>
         <div class="form-group">
           <label for="foodPrice">Price (₹)</label>
           <input type="number" id="foodPrice" class="form-control" step="0.50" min="1" placeholder="e.g. 50.00" required>
+        </div>
+        <div class="form-group">
+          <label for="foodImageUrl">Optional Image URL (leave blank for built-in food icon)</label>
+          <input type="url" id="foodImageUrl" class="form-control" placeholder="https://example.com/dosa.jpg">
         </div>
         <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
           <input type="checkbox" id="foodAvailable" checked style="width: 18px; height: 18px;">
@@ -117,37 +188,64 @@
     </div>
   </div>
 
-  <footer>Smart Canteen Ordering System &bull; College ABL Project</footer>
+  <!-- COMPLAINT PHOTO MODAL -->
+  <div class="modal" id="adminPhotoModal">
+    <div class="modal-content" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3 id="adminPhotoModalTitle">Complaint Photo</h3>
+        <button type="button" class="close-btn" onclick="closeAdminPhotoModal()">&times;</button>
+      </div>
+      <div style="text-align: center;">
+        <img id="adminModalPhotoImg" alt="Student Complaint Photo" style="max-width: 100%; max-height: 70vh; border-radius: 10px; border: 1px solid var(--border-color);">
+      </div>
+    </div>
+  </div>
 
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
+  <footer>Smart Canteen Ordering System &bull; Counter Pickup Only &bull; College ABL Project</footer>
+
+  <script src="js/api.js?v=20261209c"></script>
+  <script src="js/auth.js?v=20261209c"></script>
   <script>
     let adminMenu = [];
+    let currentAdminPhotoUrl = null;
 
     document.addEventListener("DOMContentLoaded", async () => {
-      Auth.initNavbar("admin");
       if (!Auth.requireAdmin()) return;
-      await loadAdminOrders();
-      await loadAdminMenu();
+      Auth.initNavbar("admin");
+      const hashTab = (window.location.hash || "").replace("#", "");
+      if (["orders", "menu", "complaints"].includes(hashTab)) {
+        switchAdminTab(hashTab);
+      }
+      await refreshAllAdmin();
     });
 
-    function switchAdminTab(tab) {
-      const ordersSec = document.getElementById("ordersSection");
-      const menuSec = document.getElementById("menuSection");
-      const ordersBtn = document.getElementById("tabOrdersBtn");
-      const menuBtn = document.getElementById("tabMenuBtn");
-
-      if (tab === "orders") {
-        ordersSec.style.display = "block";
-        menuSec.style.display = "none";
-        ordersBtn.className = "btn btn-primary";
-        menuBtn.className = "btn btn-secondary";
-      } else {
-        ordersSec.style.display = "none";
-        menuSec.style.display = "block";
-        menuBtn.className = "btn btn-primary";
-        ordersBtn.className = "btn btn-secondary";
+    window.addEventListener("hashchange", () => {
+      const hashTab = (window.location.hash || "").replace("#", "");
+      if (["orders", "menu", "complaints"].includes(hashTab)) {
+        switchAdminTab(hashTab);
       }
+    });
+
+    async function refreshAllAdmin() {
+      await Promise.all([loadAdminOrders(), loadAdminMenu(), loadAdminComplaints()]);
+    }
+
+    function switchAdminTab(tab) {
+      const sections = {
+        orders: document.getElementById("ordersSection"),
+        menu: document.getElementById("menuSection"),
+        complaints: document.getElementById("complaintsSection")
+      };
+      const buttons = {
+        orders: document.getElementById("tabOrdersBtn"),
+        menu: document.getElementById("tabMenuBtn"),
+        complaints: document.getElementById("tabComplaintsBtn")
+      };
+
+      Object.keys(sections).forEach(k => {
+        sections[k].style.display = k === tab ? "block" : "none";
+        buttons[k].className = k === tab ? "btn btn-primary" : "btn btn-secondary";
+      });
     }
 
     // --- ORDERS MANAGEMENT ---
@@ -160,63 +258,80 @@
       const statusFilter = document.getElementById("statusFilter").value;
 
       try {
-        const res = await Api.getAdminOrders(statusFilter || null);
-        const orders = res.data || [];
+        // Always fetch unfiltered orders too when updating top stat counters cleanly
+        const [filteredRes, allRes] = await Promise.all([
+          Api.getAdminOrders(statusFilter || null),
+          statusFilter ? Api.getAdminOrders(null) : Promise.resolve(null)
+        ]);
+
+        const orders = filteredRes.data || [];
+        const statsSource = allRes ? (allRes.data || []) : orders;
+        document.getElementById("statPlaced").textContent = statsSource.filter(o => o.status === "PLACED").length;
+        document.getElementById("statPreparing").textContent = statsSource.filter(o => o.status === "PREPARING").length;
+        document.getElementById("statReady").textContent = statsSource.filter(o => o.status === "READY").length;
+
         loading.style.display = "none";
         list.style.display = "block";
 
         if (orders.length === 0) {
           list.innerHTML = `
             <div class="empty-state">
-              <div class="empty-state-icon">📋</div>
-              <h3>No Incoming Orders</h3>
-              <p>There are no orders matching the selected filter right now.</p>
+              <span class="empty-state-icon">📋</span>
+              <h3 class="empty-state-title">No Incoming Orders</h3>
+              <p class="empty-state-text">There are no orders matching the selected status right now.</p>
             </div>
           `;
           return;
         }
 
         list.innerHTML = orders.map(order => {
-          const itemsHtml = (order.items || []).map(i =>
-            `<div class="order-item-row">
-              <span class="order-item-name"><strong>${i.quantity}x</strong> ${escapeHtml(i.menuItemName)}</span>
-              <span class="order-item-price">₹${parseFloat(i.price * i.quantity).toFixed(2)}</span>
-            </div>`
-          ).join("");
+          const token = order.tokenNumber || `TKN-${String(order.id).padStart(4, "0")}`;
+          const dt = UI.formatDateTime(order.createdAt);
+          const isReady = order.status === "READY";
 
-          const placedDate = new Date(order.createdAt);
-          const dateFormatted = placedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-          const timeFormatted = placedDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+          const itemsHtml = (order.items || []).map(i => `
+            <div class="order-item-row">
+              <span><strong>${i.quantity}x</strong> ${UI.escapeHtml(i.menuItemName)}</span>
+              <strong>₹${parseFloat(i.subtotal || (i.price * i.quantity)).toFixed(2)}</strong>
+            </div>
+          `).join("");
 
-          // Allowed transitions according to strict flow:
-          // PLACED -> ACCEPTED -> PREPARING -> READY -> COMPLETED
           let nextActionBtn = "";
           if (order.status === "PLACED") {
-            nextActionBtn = `<button class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'ACCEPTED')">Accept Order</button>`;
+            nextActionBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'ACCEPTED')">Accept Order</button>`;
           } else if (order.status === "ACCEPTED") {
-            nextActionBtn = `<button class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'PREPARING')">Start Preparing</button>`;
+            nextActionBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'PREPARING')">Start Preparing</button>`;
           } else if (order.status === "PREPARING") {
-            nextActionBtn = `<button class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'READY')">Mark Ready</button>`;
+            nextActionBtn = `<button type="button" class="btn btn-success btn-sm" onclick="advanceStatus(${order.id}, 'READY')">Mark Ready for Collection</button>`;
           } else if (order.status === "READY") {
-            nextActionBtn = `<button class="btn btn-primary btn-sm" style="background:var(--secondary);" onclick="advanceStatus(${order.id}, 'COMPLETED')">Complete Order</button>`;
+            nextActionBtn = `<button type="button" class="btn btn-success btn-sm" onclick="advanceStatus(${order.id}, 'COMPLETED')">Mark Completed / Collected</button>`;
           }
 
           return `
-            <div class="order-card">
+            <div class="order-card ${isReady ? 'order-ready-highlight' : ''}">
               <div class="order-card-header">
                 <div>
-                  <div class="order-id">Order #${order.id}</div>
+                  <div class="order-id-title">
+                    <span class="token-badge">🎟️ ${UI.escapeHtml(token)}</span>
+                    <span>Order #${order.id}</span>
+                  </div>
                   <div class="order-meta">
-                    Student: <strong>${escapeHtml(order.userName || 'Student')}</strong> (${escapeHtml(order.userEmail || '')}) &bull; ${dateFormatted} at ${timeFormatted}
+                    Student: <strong>${UI.escapeHtml(order.userName || "Student")}</strong> (${UI.escapeHtml(order.userEmail || "")}) &bull; ${dt.date} at ${dt.time}
                   </div>
                 </div>
                 <div>
-                  <span class="badge badge-${order.status.toLowerCase()}">${order.status}</span>
+                  <span class="badge badge-${order.status.toLowerCase()}">${UI.getOrderStatusLabel(order.status)}</span>
                 </div>
               </div>
 
+              ${isReady ? `
+                <div class="ready-pickup-banner">
+                  <span><strong>🔔 Ready at Counter:</strong> Waiting for student pickup with Token <strong>${UI.escapeHtml(token)}</strong>.</span>
+                </div>
+              ` : ""}
+
               <div class="order-items-box">
-                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px;">Order Details</div>
+                <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px;">Ordered Items</div>
                 ${itemsHtml}
               </div>
 
@@ -231,20 +346,23 @@
               </div>
             </div>
           `;
-        }).join('');
+        }).join("");
       } catch (err) {
-        loading.textContent = "Failed to load orders: " + (err.message || "Server error");
+        loading.style.display = "none";
+        list.style.display = "block";
+        list.innerHTML = `<div class="alert alert-danger">Failed to load orders: ${UI.escapeHtml(err.message || "Server error")}</div>`;
       }
     }
 
     async function advanceStatus(orderId, nextStatus) {
-      if (!confirm(`Update Order #${orderId} status to "${nextStatus}"?`)) return;
+      if (!confirm(`Update Order #${orderId} to "${UI.getOrderStatusLabel(nextStatus)}"?`)) return;
 
       try {
         await Api.updateOrderStatus(orderId, nextStatus);
+        UI.toast(`Order #${orderId} updated to ${UI.getOrderStatusLabel(nextStatus)}`, "success");
         await loadAdminOrders();
       } catch (err) {
-        alert(err.message || "Failed to update order status");
+        UI.toast(err.message || "Failed to update order status", "error");
       }
     }
 
@@ -252,31 +370,37 @@
     async function loadAdminMenu() {
       const tbody = document.getElementById("adminMenuTableBody");
       try {
-        const res = await Api.getMenu(true); // get all items including unavailable
+        const res = await Api.getMenu(true);
         adminMenu = res.data || [];
+
+        if (adminMenu.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color: var(--text-muted);">No food items yet.</td></tr>`;
+          return;
+        }
 
         tbody.innerHTML = adminMenu.map(item => `
           <tr>
             <td>#${item.id}</td>
-            <td><strong>${escapeHtml(item.name)}</strong></td>
-            <td>${escapeHtml(item.description || '-')}</td>
-            <td>₹${parseFloat(item.price).toFixed(2)}</td>
+            <td><strong>${UI.escapeHtml(item.name)}</strong></td>
+            <td><span class="pill-btn" style="padding: 3px 10px; font-size: 0.76rem; cursor: default;">${UI.escapeHtml(item.category || "Snacks")}</span></td>
+            <td>${UI.escapeHtml(item.description || "-")}</td>
+            <td><strong>₹${parseFloat(item.price).toFixed(2)}</strong></td>
             <td>
-              <span class="badge ${item.available ? 'badge-available' : 'badge-unavailable'}">
-                ${item.available ? 'Available' : 'Unavailable'}
+              <span class="badge ${item.available ? "badge-available" : "badge-unavailable"}">
+                ${item.available ? "Available" : "Unavailable"}
               </span>
             </td>
             <td>
-              <div style="display: flex; gap: 6px;">
-                <button class="btn btn-secondary btn-sm" onclick="openEditMenuModal(${item.id})">Edit</button>
-                <button class="btn btn-sm ${item.available ? 'btn-danger' : 'btn-primary'}" onclick="toggleAvailability(${item.id}, ${!item.available})">
-                  ${item.available ? 'Disable' : 'Enable'}
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openEditMenuModal(${item.id})">Edit</button>
+                <button type="button" class="btn btn-sm ${item.available ? "btn-danger" : "btn-success"}" onclick="toggleAvailability(${item.id}, ${!item.available})">
+                  ${item.available ? "Disable" : "Enable"}
                 </button>
-                <button class="btn btn-danger btn-sm" onclick="deleteMenuItem(${item.id})">Delete</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteMenuItem(${item.id})">Delete</button>
               </div>
             </td>
           </tr>
-        `).join('');
+        `).join("");
       } catch (err) {
         console.error("Failed to load admin menu:", err);
       }
@@ -286,8 +410,10 @@
       document.getElementById("modalTitle").textContent = "Add New Food Item";
       document.getElementById("editItemId").value = "";
       document.getElementById("foodName").value = "";
+      document.getElementById("foodCategory").value = "Snacks";
       document.getElementById("foodDesc").value = "";
       document.getElementById("foodPrice").value = "";
+      document.getElementById("foodImageUrl").value = "";
       document.getElementById("foodAvailable").checked = true;
       document.getElementById("menuModal").classList.add("active");
     }
@@ -299,8 +425,10 @@
       document.getElementById("modalTitle").textContent = `Edit Food Item #${item.id}`;
       document.getElementById("editItemId").value = item.id;
       document.getElementById("foodName").value = item.name;
+      document.getElementById("foodCategory").value = item.category || "Snacks";
       document.getElementById("foodDesc").value = item.description || "";
       document.getElementById("foodPrice").value = item.price;
+      document.getElementById("foodImageUrl").value = item.imageUrl || "";
       document.getElementById("foodAvailable").checked = item.available;
       document.getElementById("menuModal").classList.add("active");
     }
@@ -314,32 +442,35 @@
       const id = document.getElementById("editItemId").value;
       const payload = {
         name: document.getElementById("foodName").value.trim(),
+        category: document.getElementById("foodCategory").value,
         description: document.getElementById("foodDesc").value.trim(),
         price: parseFloat(document.getElementById("foodPrice").value),
+        imageUrl: document.getElementById("foodImageUrl").value.trim() || null,
         available: document.getElementById("foodAvailable").checked
       };
 
       try {
         if (id) {
           await Api.updateMenuItem(id, payload);
-          alert("Menu item updated successfully!");
+          UI.toast("Menu item updated successfully!", "success");
         } else {
           await Api.createMenuItem(payload);
-          alert("New food item created successfully!");
+          UI.toast("New food item added!", "success");
         }
         closeMenuModal();
         await loadAdminMenu();
       } catch (err) {
-        alert(err.message || "Failed to save menu item");
+        UI.toast(err.message || "Failed to save menu item", "error");
       }
     }
 
     async function toggleAvailability(id, newStatus) {
       try {
         await Api.toggleAvailability(id, newStatus);
+        UI.toast(`Item marked as ${newStatus ? "Available" : "Unavailable"}`, "success");
         await loadAdminMenu();
       } catch (err) {
-        alert(err.message || "Failed to toggle availability");
+        UI.toast(err.message || "Failed to toggle availability", "error");
       }
     }
 
@@ -347,16 +478,141 @@
       if (!confirm(`Are you sure you want to delete food item #${id}?`)) return;
       try {
         await Api.deleteMenuItem(id);
-        alert("Food item deleted successfully.");
+        UI.toast("Food item deleted.", "success");
         await loadAdminMenu();
       } catch (err) {
-        alert(err.message || "Failed to delete item");
+        UI.toast(err.message || "Failed to delete item", "error");
       }
     }
 
-    function escapeHtml(str) {
-      if (!str) return '';
-      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    // --- COMPLAINTS MANAGEMENT ---
+    async function loadAdminComplaints() {
+      const loading = document.getElementById("adminComplaintsLoading");
+      const list = document.getElementById("adminComplaintsList");
+      loading.style.display = "block";
+      list.style.display = "none";
+
+      const filter = document.getElementById("complaintStatusFilter").value;
+
+      try {
+        const [filteredRes, allRes] = await Promise.all([
+          Api.getAdminComplaints(filter || null),
+          filter ? Api.getAdminComplaints(null) : Promise.resolve(null)
+        ]);
+
+        const complaints = filteredRes.data || [];
+        const statsSource = allRes ? (allRes.data || []) : complaints;
+        document.getElementById("statComplaints").textContent =
+          statsSource.filter(c => c.status !== "RESOLVED").length;
+
+        loading.style.display = "none";
+        list.style.display = "block";
+
+        if (complaints.length === 0) {
+          list.innerHTML = `
+            <div class="empty-state">
+              <span class="empty-state-icon">✅</span>
+              <h3 class="empty-state-title">No Complaints Found</h3>
+              <p class="empty-state-text">No student complaints match the selected filter.</p>
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = complaints.map(c => {
+          const dt = UI.formatDateTime(c.createdAt);
+          const isResolved = c.status === "RESOLVED";
+          return `
+            <div class="order-card">
+              <div class="order-card-header">
+                <div>
+                  <div class="order-id-title">
+                    <span>Complaint #${c.id}</span>
+                    <span class="pill-btn" style="padding: 3px 10px; font-size: 0.78rem; cursor: default;">${UI.escapeHtml(c.categoryLabel || c.category)}</span>
+                  </div>
+                  <div class="order-meta">
+                    From: <strong>${UI.escapeHtml(c.userName)}</strong> (${UI.escapeHtml(c.userEmail)}) &bull; ${dt.date} at ${dt.time}
+                  </div>
+                </div>
+                <span class="badge badge-${c.status.toLowerCase()}">${UI.getComplaintStatusLabel(c.status)}</span>
+              </div>
+
+              <p style="margin: 12px 0; font-size: 0.95rem; white-space: pre-wrap;">${UI.escapeHtml(c.description)}</p>
+
+              ${c.hasPhoto ? `
+                <div style="margin-bottom: 12px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="viewAdminComplaintPhoto(${c.id})">
+                    🖼️ View Uploaded Photo (${UI.escapeHtml(c.photoFileName || "photo")})
+                  </button>
+                </div>
+              ` : ""}
+
+              <div style="background: #f9fafb; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; margin-top: 10px;">
+                <div class="complaint-reply-grid">
+                  <div>
+                    <label for="cStatus-${c.id}" style="font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 4px;">Status</label>
+                    <select id="cStatus-${c.id}" class="form-control" ${isResolved ? "disabled" : ""}>
+                      ${c.status === "PENDING" ? `<option value="PENDING" selected>Pending</option>` : ""}
+                      ${c.status !== "RESOLVED" ? `<option value="IN_PROGRESS" ${c.status === "IN_PROGRESS" ? "selected" : ""}>In Progress</option>` : ""}
+                      <option value="RESOLVED" ${c.status === "RESOLVED" ? "selected" : ""}>Resolved</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="cReply-${c.id}" style="font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 4px;">Admin Response</label>
+                    <textarea id="cReply-${c.id}" class="form-control" rows="2" placeholder="Write response for the student..." ${isResolved ? "disabled" : ""}>${UI.escapeHtml(c.adminResponse || "")}</textarea>
+                  </div>
+                </div>
+                ${!isResolved ? `
+                  <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminComplaint(${c.id})">Save Status &amp; Response</button>
+                  </div>
+                ` : `
+                  <div style="font-size: 0.82rem; color: #065f46; margin-top: 8px; font-weight: 600;">✓ This complaint is marked Resolved.</div>
+                `}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        loading.style.display = "none";
+        list.style.display = "block";
+        list.innerHTML = `<div class="alert alert-danger">Failed to load complaints: ${UI.escapeHtml(err.message || "Server error")}</div>`;
+      }
+    }
+
+    async function saveAdminComplaint(id) {
+      const status = document.getElementById(`cStatus-${id}`).value;
+      const response = document.getElementById(`cReply-${id}`).value.trim();
+
+      try {
+        await Api.updateAdminComplaint(id, status, response);
+        UI.toast(`Complaint #${id} updated to ${UI.getComplaintStatusLabel(status)}`, "success");
+        await loadAdminComplaints();
+      } catch (err) {
+        UI.toast(err.message || "Failed to update complaint", "error");
+      }
+    }
+
+    async function viewAdminComplaintPhoto(id) {
+      try {
+        if (currentAdminPhotoUrl) {
+          URL.revokeObjectURL(currentAdminPhotoUrl);
+        }
+        currentAdminPhotoUrl = await Api.getComplaintPhotoUrl(id);
+        document.getElementById("adminPhotoModalTitle").textContent = `Complaint #${id} Attachment`;
+        document.getElementById("adminModalPhotoImg").src = currentAdminPhotoUrl;
+        document.getElementById("adminPhotoModal").classList.add("active");
+      } catch (err) {
+        UI.toast(err.message || "Failed to load complaint photo", "error");
+      }
+    }
+
+    function closeAdminPhotoModal() {
+      document.getElementById("adminPhotoModal").classList.remove("active");
+      if (currentAdminPhotoUrl) {
+        URL.revokeObjectURL(currentAdminPhotoUrl);
+        currentAdminPhotoUrl = null;
+      }
     }
   </script>
 </body>

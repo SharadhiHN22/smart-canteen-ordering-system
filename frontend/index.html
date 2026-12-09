@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Smart Canteen - Dashboard</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Smart Canteen - Student Dashboard</title>
+  <link rel="stylesheet" href="css/style.css?v=20261209c">
 </head>
 <body>
   <nav class="navbar">
@@ -15,33 +15,49 @@
   </nav>
 
   <div class="container">
-    <div class="card" style="background: linear-gradient(135deg, #e65100, #ff8f00); color: white; border: none;">
-      <h1 id="welcomeHeading" style="font-size: 1.8rem; margin-bottom: 8px;">Welcome to Smart Canteen!</h1>
-      <p style="opacity: 0.95; font-size: 1rem;">Order your favorite canteen snacks and meals without standing in long queues.</p>
-      <div style="margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap;">
+    <div class="hero-banner">
+      <div class="hero-chip">🏫 College Canteen &bull; Token-Based Counter Pickup</div>
+      <h1 id="welcomeHeading" style="font-size: 1.9rem; margin-bottom: 8px; font-weight: 800;">Welcome to Smart Canteen!</h1>
+      <p style="opacity: 0.95; font-size: 1rem; max-width: 650px;">Order fresh campus meals &amp; snacks online, receive an instant pickup token, track kitchen progress live, and collect smoothly at the canteen counter.</p>
+      <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
         <a href="menu.html" class="btn" style="background: white; color: var(--primary);">Explore Food Menu</a>
-        <a href="orders.html" class="btn btn-secondary" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid white;">Track My Orders</a>
+        <a href="orders.html" class="btn" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.8);">Track My Orders</a>
+        <a href="complaints.html" class="btn" style="background: rgba(255,255,255,0.14); color: white; border: 1px solid rgba(255,255,255,0.6);">Submit Complaint</a>
       </div>
     </div>
 
-    <!-- Active Order Banner -->
+    <!-- Live Track Order Banner -->
     <div id="activeOrderSection" style="display: none; margin-bottom: 24px;">
-      <div class="card" style="border-left: 5px solid var(--primary);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <h3 style="font-size: 1.2rem;">Live Order Tracking</h3>
+      <div class="card" id="activeOrderCard" style="border-left: 5px solid var(--primary);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h3 style="font-size: 1.2rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              Live Track Order
+              <span id="activeOrderTokenBadge" class="token-badge">TKN-0000</span>
+            </h3>
+            <p class="order-meta" id="activeOrderMeta"></p>
+          </div>
           <span id="activeOrderStatusBadge" class="badge"></span>
         </div>
-        <p style="color: var(--text-muted); font-size: 0.9rem;" id="activeOrderMeta"></p>
 
-        <!-- Progress Flow -->
+        <div id="activeReadyBanner" class="ready-pickup-banner" style="display: none;">
+          <div>
+            <strong>🔔 READY FOR COLLECTION!</strong>
+            <span id="activeReadyText">Please collect your food from the canteen counter.</span>
+          </div>
+        </div>
+
+        <div id="activeOrderItems" class="order-items-box"></div>
+
+        <!-- 5-Stage Counter Pickup Progress Flow -->
         <div class="status-steps" id="statusFlow">
           <div class="status-step" id="step-PLACED">
             <div class="status-step-circle">1</div>
-            <div>Placed</div>
+            <div>Order Placed</div>
           </div>
           <div class="status-step" id="step-ACCEPTED">
             <div class="status-step-circle">2</div>
-            <div>Accepted</div>
+            <div>Order Accepted</div>
           </div>
           <div class="status-step" id="step-PREPARING">
             <div class="status-step-circle">3</div>
@@ -49,56 +65,74 @@
           </div>
           <div class="status-step" id="step-READY">
             <div class="status-step-circle">4</div>
-            <div>Ready</div>
+            <div>Ready for Collection</div>
           </div>
           <div class="status-step" id="step-COMPLETED">
             <div class="status-step-circle">5</div>
-            <div>Completed</div>
+            <div>Completed / Collected</div>
           </div>
         </div>
 
-        <div style="display:flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
-          <button id="cancelActiveOrderBtn" class="btn btn-danger btn-sm" style="display:none;" onclick="cancelActiveOrder()">Cancel Order</button>
-          <a href="orders.html" class="btn btn-secondary btn-sm">All Orders</a>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+          <button type="button" id="cancelActiveOrderBtn" class="btn btn-danger btn-sm" style="display: none;" onclick="cancelActiveOrder()">Cancel Order</button>
+          <a href="orders.html" class="btn btn-secondary btn-sm">View All Orders</a>
         </div>
       </div>
     </div>
 
-    <!-- Quick Stats & Actions -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
-      <div class="card">
-        <h3>Browse Menu</h3>
-        <p class="subtitle" style="margin-bottom: 14px;">Check out fresh breakfast, meals, beverages and snacks ready to order.</p>
-        <a href="menu.html" class="btn btn-primary btn-sm">View Available Items &rarr;</a>
+    <!-- Quick Action Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-bottom: 24px;">
+      <div class="card" style="margin-bottom: 0;">
+        <h3>🍽️ Browse Menu</h3>
+        <p class="subtitle" style="margin-bottom: 14px;">Search fresh breakfast, snacks, meals &amp; beverages ready to order.</p>
+        <a href="menu.html" class="btn btn-primary btn-sm">View Menu &rarr;</a>
       </div>
-      <div class="card">
-        <h3>My Cart</h3>
-        <p class="subtitle" style="margin-bottom: 14px;">Review selected items, adjust quantities, and checkout instantly.</p>
+      <div class="card" style="margin-bottom: 0;">
+        <h3>🛒 My Cart</h3>
+        <p class="subtitle" style="margin-bottom: 14px;">Adjust quantities and place your counter pickup order.</p>
         <a href="cart.html" class="btn btn-secondary btn-sm">Open Cart (<span id="dashboardCartCount">0</span>) &rarr;</a>
       </div>
-      <div class="card">
-        <h3>Order History</h3>
-        <p class="subtitle" style="margin-bottom: 14px;">View your past orders, payment receipts and order status.</p>
-        <a href="orders.html" class="btn btn-secondary btn-sm">View History &rarr;</a>
+      <div class="card" style="margin-bottom: 0;">
+        <h3>🎟️ Track &amp; History</h3>
+        <p class="subtitle" style="margin-bottom: 14px;">Check your pickup token numbers and order progress.</p>
+        <a href="orders.html" class="btn btn-secondary btn-sm">View Orders &rarr;</a>
       </div>
+      <div class="card" style="margin-bottom: 0;">
+        <h3>📝 Complaints</h3>
+        <p class="subtitle" style="margin-bottom: 14px;">Report food, hygiene, or service issues and view staff responses.</p>
+        <a href="complaints.html" class="btn btn-secondary btn-sm">Complaints Portal &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Student Complaints Preview Section -->
+    <div id="dashboardComplaintsSection" class="card" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 style="font-size: 1.15rem;">My Recent Complaints</h3>
+          <p class="subtitle">Track responses from the canteen management team</p>
+        </div>
+        <a href="complaints.html" class="btn btn-primary btn-sm">+ Submit / View All</a>
+      </div>
+      <div id="dashboardComplaintsList"></div>
     </div>
   </div>
 
-  <footer>Smart Canteen Ordering System &bull; College ABL Project</footer>
+  <footer>Smart Canteen Ordering System &bull; Counter Pickup Only &bull; College ABL Project</footer>
 
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
+  <script src="js/api.js?v=20261209c"></script>
+  <script src="js/auth.js?v=20261209c"></script>
   <script>
     let currentActiveOrderId = null;
 
     document.addEventListener("DOMContentLoaded", async () => {
+      if (!Auth.guardStudentPage()) return;
       Auth.initNavbar("home");
       const user = Api.getUser();
       if (user) {
         document.getElementById("welcomeHeading").textContent = `Welcome back, ${user.name}!`;
       }
       document.getElementById("dashboardCartCount").textContent = Cart.getCount();
-      await loadLatestOrder();
+      await Promise.all([loadLatestOrder(), loadDashboardComplaints()]);
     });
 
     async function loadLatestOrder() {
@@ -108,33 +142,92 @@
       try {
         const res = await Api.getMyOrders();
         const orders = res.data || [];
-        if (orders.length > 0) {
-          const latest = orders[0];
-          // Show active order if not COMPLETED or CANCELLED
-          if (latest.status !== "COMPLETED" && latest.status !== "CANCELLED") {
-            currentActiveOrderId = latest.id;
-            const section = document.getElementById("activeOrderSection");
-            section.style.display = "block";
+        const activeOrder = orders.find(o => o.status !== "COMPLETED" && o.status !== "CANCELLED");
+        if (!activeOrder) return;
 
-            const badge = document.getElementById("activeOrderStatusBadge");
-            badge.textContent = latest.status;
-            badge.className = `badge badge-${latest.status.toLowerCase()}`;
+        currentActiveOrderId = activeOrder.id;
+        const section = document.getElementById("activeOrderSection");
+        section.style.display = "block";
 
-            document.getElementById("activeOrderMeta").textContent =
-              `Order #${latest.id} • Total: ₹${parseFloat(latest.totalAmount).toFixed(2)} • Placed at: ${new Date(latest.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+        const token = activeOrder.tokenNumber || `TKN-${String(activeOrder.id).padStart(4, "0")}`;
+        document.getElementById("activeOrderTokenBadge").textContent = `Token: ${token}`;
 
-            updateStepBar(latest.status);
+        const badge = document.getElementById("activeOrderStatusBadge");
+        badge.textContent = UI.getOrderStatusLabel(activeOrder.status);
+        badge.className = `badge badge-${activeOrder.status.toLowerCase()}`;
 
-            const cancelBtn = document.getElementById("cancelActiveOrderBtn");
-            if (latest.cancellable) {
-              cancelBtn.style.display = "inline-flex";
-            } else {
-              cancelBtn.style.display = "none";
-            }
-          }
+        const dt = UI.formatDateTime(activeOrder.createdAt);
+        document.getElementById("activeOrderMeta").textContent =
+          `Order #${activeOrder.id} • Placed on ${dt.date} at ${dt.time} • Total: ₹${parseFloat(activeOrder.totalAmount).toFixed(2)}`;
+
+        const readyBanner = document.getElementById("activeReadyBanner");
+        if (activeOrder.status === "READY") {
+          document.getElementById("activeOrderCard").style.borderLeftColor = "var(--secondary)";
+          document.getElementById("activeReadyText").textContent =
+            `YOUR FOOD IS READY FOR COLLECTION. PLEASE COLLECT IT FROM THE CANTEEN COUNTER. (Token: ${token})`;
+          readyBanner.style.display = "flex";
+        } else {
+          readyBanner.style.display = "none";
         }
+
+        document.getElementById("activeOrderItems").innerHTML = (activeOrder.items || []).map(i => `
+          <div class="order-item-row">
+            <span><strong>${i.quantity}x</strong> ${UI.escapeHtml(i.menuItemName)}</span>
+            <strong>₹${parseFloat(i.subtotal).toFixed(2)}</strong>
+          </div>
+        `).join("");
+
+        updateStepBar(activeOrder.status);
+
+        const cancelBtn = document.getElementById("cancelActiveOrderBtn");
+        cancelBtn.style.display = activeOrder.cancellable ? "inline-flex" : "none";
       } catch (err) {
         console.error("Could not load latest order:", err);
+      }
+    }
+
+    async function loadDashboardComplaints() {
+      const user = Api.getUser();
+      if (!user) return;
+
+      const section = document.getElementById("dashboardComplaintsSection");
+      const list = document.getElementById("dashboardComplaintsList");
+      section.style.display = "block";
+
+      try {
+        const res = await Api.getMyComplaints();
+        const complaints = res.data || [];
+
+        if (complaints.length === 0) {
+          list.innerHTML = `
+            <div class="empty-state" style="padding: 28px 16px; margin: 0;">
+              <span class="empty-state-icon" style="font-size: 2.2rem;">📝</span>
+              <h4 class="empty-state-title">No complaints submitted</h4>
+              <p class="empty-state-text">Have feedback about food quality, hygiene, or service? Let canteen staff know anytime.</p>
+              <a href="complaints.html" class="btn btn-secondary btn-sm">Submit a Complaint</a>
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = complaints.slice(0, 3).map(c => {
+          const dt = UI.formatDateTime(c.createdAt);
+          return `
+            <div style="border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; margin-bottom: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong>${UI.escapeHtml(c.categoryLabel || c.category)}</strong>
+                <span class="badge badge-${c.status.toLowerCase()}">${UI.getComplaintStatusLabel(c.status)}</span>
+              </div>
+              <p style="font-size: 0.9rem; color: var(--text-main); margin: 6px 0;">${UI.escapeHtml(c.description)}</p>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Submitted: ${dt.date} at ${dt.time}</div>
+              ${c.adminResponse ? `
+                <div class="admin-response-box"><strong>Admin Response:</strong> ${UI.escapeHtml(c.adminResponse)}</div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        list.innerHTML = `<p class="subtitle">Unable to load complaints right now.</p>`;
       }
     }
 
@@ -160,10 +253,10 @@
 
       try {
         await Api.cancelOrder(currentActiveOrderId);
-        alert("Order cancelled successfully.");
+        UI.toast("Order cancelled successfully.", "success");
         window.location.reload();
       } catch (err) {
-        alert(err.message || "Failed to cancel order");
+        UI.toast(err.message || "Failed to cancel order", "error");
       }
     }
   </script>

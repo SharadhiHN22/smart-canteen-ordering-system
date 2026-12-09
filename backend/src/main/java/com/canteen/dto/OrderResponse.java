@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 public class OrderResponse {
     private Long id;
+    private String tokenNumber;
     private Long userId;
     private String userName;
     private String userEmail;
@@ -24,7 +25,14 @@ public class OrderResponse {
     public OrderResponse(Long id, Long userId, String userName, String userEmail,
                          BigDecimal totalAmount, OrderStatus status, LocalDateTime createdAt,
                          boolean cancellable, List<OrderItemResponse> items) {
+        this(id, null, userId, userName, userEmail, totalAmount, status, createdAt, cancellable, items);
+    }
+
+    public OrderResponse(Long id, String tokenNumber, Long userId, String userName, String userEmail,
+                         BigDecimal totalAmount, OrderStatus status, LocalDateTime createdAt,
+                         boolean cancellable, List<OrderItemResponse> items) {
         this.id = id;
+        this.tokenNumber = tokenNumber;
         this.userId = userId;
         this.userName = userName;
         this.userEmail = userEmail;
@@ -43,6 +51,7 @@ public class OrderResponse {
 
         return new OrderResponse(
                 order.getId(),
+                order.getTokenNumber(),
                 order.getUser().getId(),
                 order.getUser().getName(),
                 order.getUser().getEmail(),
@@ -60,6 +69,14 @@ public class OrderResponse {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getTokenNumber() {
+        return tokenNumber;
+    }
+
+    public void setTokenNumber(String tokenNumber) {
+        this.tokenNumber = tokenNumber;
     }
 
     public Long getUserId() {
