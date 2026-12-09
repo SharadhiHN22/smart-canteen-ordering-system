@@ -5,6 +5,16 @@
 # Local Tooling & Downloads
 .tools/
 
+# Database Files (H2 / SQLite / Local DB storage)
+*.mv.db
+*.trace.db
+*.lock.db
+*.h2.db
+*.db
+*.sqlite
+*.sqlite3
+pgdata/
+
 # Environment Variables & Secrets
 .env
 .env.*
