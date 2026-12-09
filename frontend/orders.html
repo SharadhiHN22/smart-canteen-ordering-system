@@ -18,22 +18,31 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">My Orders</h1>
-        <p class="subtitle">Track active orders and review order history</p>
+        <p class="subtitle">Track live preparation status and view your past order history</p>
       </div>
       <div>
-        <a href="menu.html" class="btn btn-primary btn-sm">+ New Order</a>
+        <a href="menu.html" class="btn btn-primary btn-sm">+ Order Food</a>
       </div>
     </div>
 
-    <div id="ordersLoading" style="text-align: center; padding: 40px; color: var(--text-muted);">
-      Loading your orders...
+    <!-- Error Alert if any -->
+    <div id="ordersErrorAlert" class="alert alert-danger" style="display: none;"></div>
+
+    <!-- Loading State -->
+    <div id="ordersLoading" style="text-align: center; padding: 50px 20px; color: var(--text-muted);">
+      <div style="font-size: 1.5rem; margin-bottom: 8px;">⏳</div>
+      Loading your canteen orders...
     </div>
 
-    <div id="noOrdersMsg" style="display: none; text-align: center; padding: 50px;">
-      <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 14px;">You haven't placed any orders yet.</p>
-      <a href="menu.html" class="btn btn-primary">Order Some Food</a>
+    <!-- Empty State -->
+    <div id="noOrdersMsg" class="empty-state" style="display: none;">
+      <span class="empty-state-icon">📋</span>
+      <h3 class="empty-state-title">No orders yet</h3>
+      <p class="empty-state-text">You haven't placed any canteen orders today. Pick your favorite snacks or drinks from our fresh menu!</p>
+      <a href="menu.html" class="btn btn-primary">Browse Canteen Menu</a>
     </div>
 
+    <!-- Orders List -->
     <div id="ordersList" style="display: none;"></div>
   </div>
 
@@ -52,6 +61,9 @@
       const loading = document.getElementById("ordersLoading");
       const list = document.getElementById("ordersList");
       const noOrders = document.getElementById("noOrdersMsg");
+      const errorAlert = document.getElementById("ordersErrorAlert");
+
+      errorAlert.style.display = "none";
 
       try {
         const res = await Api.getMyOrders();
@@ -69,20 +81,33 @@
 
         list.innerHTML = orders.map(order => {
           const statusLower = order.status.toLowerCase();
-          const dateStr = new Date(order.createdAt).toLocaleString();
-          const itemsHtml = order.items.map(i => `
-            <div style="display:flex; justify-content:space-between; font-size:0.9rem; padding: 4px 0; border-bottom: 1px dashed #eee;">
-              <span>${i.quantity}x ${escapeHtml(i.menuItemName)}</span>
-              <span>₹${parseFloat(i.price).toFixed(2)} each = <strong>₹${parseFloat(i.subtotal).toFixed(2)}</strong></span>
+          const orderDate = new Date(order.createdAt);
+          const dateFormatted = orderDate.toLocaleDateString(undefined, {
+            month: 'short', day: 'numeric', year: 'numeric'
+          });
+          const timeFormatted = orderDate.toLocaleTimeString(undefined, {
+            hour: '2-digit', minute: '2-digit'
+          });
+
+          const itemsHtml = (order.items || []).map(i => `
+            <div class="order-item-row">
+              <div>
+                <strong>${escapeHtml(i.menuItemName)}</strong>
+                <span style="color: var(--text-muted); font-size: 0.85rem; margin-left: 6px;">&times; ${i.quantity}</span>
+              </div>
+              <div style="font-weight: 600;">
+                ₹${parseFloat(i.subtotal).toFixed(2)}
+                <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 4px;">(@ ₹${parseFloat(i.price).toFixed(2)})</span>
+              </div>
             </div>
           `).join('');
 
           return `
-            <div class="card" style="margin-bottom: 18px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div class="order-card">
+              <div class="order-card-header">
                 <div>
-                  <strong style="font-size: 1.1rem;">Order #${order.id}</strong>
-                  <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 10px;">Placed on: ${dateStr}</span>
+                  <div class="order-id-title">Order #${order.id}</div>
+                  <div class="order-meta">Placed on ${dateFormatted} at ${timeFormatted}</div>
                 </div>
                 <div>
                   <span class="badge badge-${statusLower}">${order.status}</span>
@@ -91,7 +116,7 @@
 
               <!-- Order Flow Step Bar -->
               ${order.status !== 'CANCELLED' ? `
-                <div class="status-steps" style="margin: 16px 0;">
+                <div class="status-steps">
                   ${createStepHtml('PLACED', 'Placed', order.status)}
                   ${createStepHtml('ACCEPTED', 'Accepted', order.status)}
                   ${createStepHtml('PREPARING', 'Preparing', order.status)}
@@ -99,20 +124,22 @@
                   ${createStepHtml('COMPLETED', 'Completed', order.status)}
                 </div>
               ` : `
-                <div class="alert alert-danger" style="padding: 8px 12px; margin-bottom: 12px;">This order was cancelled.</div>
+                <div class="alert alert-danger" style="margin: 16px 0; padding: 10px 14px; font-size: 0.88rem;">
+                  <span>✕</span> This order has been cancelled.
+                </div>
               `}
 
-              <!-- Items list -->
-              <div style="margin: 14px 0;">
-                <h4 style="font-size: 0.95rem; margin-bottom: 8px;">Ordered Items:</h4>
+              <!-- Ordered Items Box -->
+              <div class="order-items-box">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px;">Items Ordered</div>
                 ${itemsHtml}
               </div>
 
-              <!-- Bottom Bar -->
-              <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border-color);">
+              <!-- Order Footer -->
+              <div class="order-card-footer">
                 <div>
-                  <span style="font-size: 0.9rem; color: var(--text-muted);">Total Amount:</span>
-                  <strong style="font-size: 1.25rem; color: var(--primary); margin-left: 6px;">₹${parseFloat(order.totalAmount).toFixed(2)}</strong>
+                  <span style="font-size: 0.9rem; color: var(--text-muted);">Total Paid:</span>
+                  <strong style="font-size: 1.35rem; color: var(--primary); margin-left: 6px;">₹${parseFloat(order.totalAmount).toFixed(2)}</strong>
                 </div>
                 <div>
                   ${order.cancellable ? `
@@ -120,7 +147,9 @@
                       Cancel Order
                     </button>
                   ` : (order.status === 'PREPARING' ? `
-                    <span style="font-size:0.8rem; color:var(--text-muted);">Preparing: cancellation locked</span>
+                    <span style="font-size: 0.85rem; color: #b45309; font-weight: 500; background: #fef3c7; padding: 4px 10px; border-radius: 6px;">
+                      🍳 In kitchen &bull; Cancellation locked
+                    </span>
                   ` : '')}
                 </div>
               </div>
@@ -128,7 +157,9 @@
           `;
         }).join('');
       } catch (err) {
-        loading.textContent = "Error loading orders: " + (err.message || "Failed to fetch");
+        loading.style.display = "none";
+        errorAlert.textContent = "Error loading orders: " + (err.message || "Failed to fetch orders");
+        errorAlert.style.display = "flex";
       }
     }
 
@@ -159,7 +190,7 @@
 
       try {
         await Api.cancelOrder(orderId);
-        alert(`Order #${orderId} was successfully cancelled.`);
+        alert(`Order #${orderId} was cancelled successfully.`);
         await loadOrders();
       } catch (err) {
         alert(err.message || "Failed to cancel order");

@@ -166,20 +166,30 @@
         list.style.display = "block";
 
         if (orders.length === 0) {
-          list.innerHTML = `<div style="text-align: center; padding: 40px; color: #888;">No orders found.</div>`;
+          list.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📋</div>
+              <h3>No Incoming Orders</h3>
+              <p>There are no orders matching the selected filter right now.</p>
+            </div>
+          `;
           return;
         }
 
         list.innerHTML = orders.map(order => {
-          const itemsHtml = order.items.map(i =>
-            `<span>${i.quantity}x ${escapeHtml(i.menuItemName)} (₹${parseFloat(i.price).toFixed(2)})</span>`
-          ).join(", ");
+          const itemsHtml = (order.items || []).map(i =>
+            `<div class="order-item-row">
+              <span class="order-item-name"><strong>${i.quantity}x</strong> ${escapeHtml(i.menuItemName)}</span>
+              <span class="order-item-price">₹${parseFloat(i.price * i.quantity).toFixed(2)}</span>
+            </div>`
+          ).join("");
+
+          const placedDate = new Date(order.createdAt);
+          const dateFormatted = placedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+          const timeFormatted = placedDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
           // Allowed transitions according to strict flow:
-          // PLACED -> ACCEPTED
-          // ACCEPTED -> PREPARING
-          // PREPARING -> READY
-          // READY -> COMPLETED
+          // PLACED -> ACCEPTED -> PREPARING -> READY -> COMPLETED
           let nextActionBtn = "";
           if (order.status === "PLACED") {
             nextActionBtn = `<button class="btn btn-primary btn-sm" onclick="advanceStatus(${order.id}, 'ACCEPTED')">Accept Order</button>`;
@@ -192,26 +202,32 @@
           }
 
           return `
-            <div class="card" style="margin-bottom: 14px;">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+            <div class="order-card">
+              <div class="order-card-header">
                 <div>
-                  <strong style="font-size: 1.1rem;">Order #${order.id}</strong>
-                  <span class="badge badge-${order.status.toLowerCase()}" style="margin-left: 8px;">${order.status}</span>
-                  <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
-                    Student: <strong>${escapeHtml(order.userName)}</strong> (${escapeHtml(order.userEmail)}) • Placed: ${new Date(order.createdAt).toLocaleString()}
+                  <div class="order-id">Order #${order.id}</div>
+                  <div class="order-meta">
+                    Student: <strong>${escapeHtml(order.userName || 'Student')}</strong> (${escapeHtml(order.userEmail || '')}) &bull; ${dateFormatted} at ${timeFormatted}
                   </div>
                 </div>
-                <div style="text-align: right;">
-                  <div style="font-size: 1.2rem; font-weight: 700; color: var(--primary);">₹${parseFloat(order.totalAmount).toFixed(2)}</div>
+                <div>
+                  <span class="badge badge-${order.status.toLowerCase()}">${order.status}</span>
                 </div>
               </div>
 
-              <div style="margin: 10px 0; font-size: 0.92rem; background: #fafafa; padding: 10px; border-radius: 6px;">
-                <strong>Items:</strong> ${itemsHtml}
+              <div class="order-items-box">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 8px;">Order Details</div>
+                ${itemsHtml}
               </div>
 
-              <div style="display: flex; justify-content: flex-end; gap: 10px; align-items: center; margin-top: 10px;">
-                ${nextActionBtn}
+              <div class="order-card-footer">
+                <div>
+                  <span style="font-size: 0.9rem; color: var(--text-muted);">Total Amount:</span>
+                  <strong style="font-size: 1.35rem; color: var(--primary); margin-left: 6px;">₹${parseFloat(order.totalAmount).toFixed(2)}</strong>
+                </div>
+                <div>
+                  ${nextActionBtn}
+                </div>
               </div>
             </div>
           `;

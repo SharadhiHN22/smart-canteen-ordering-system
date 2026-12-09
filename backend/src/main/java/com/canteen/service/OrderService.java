@@ -61,6 +61,7 @@ public class OrderService {
         return OrderResponse.fromEntity(savedOrder);
     }
 
+    @Transactional(readOnly = true)
     public List<OrderResponse> getOrdersByUser(User user) {
         return orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
                 .stream()
@@ -68,6 +69,7 @@ public class OrderService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public OrderResponse getOrderById(Long id, User currentUser) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
@@ -105,6 +107,7 @@ public class OrderService {
         return OrderResponse.fromEntity(updated);
     }
 
+    @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrdersForAdmin(OrderStatus filterStatus) {
         List<Order> orders = filterStatus != null
                 ? orderRepository.findByStatusOrderByCreatedAtDesc(filterStatus)
