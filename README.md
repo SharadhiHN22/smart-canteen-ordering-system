@@ -148,3 +148,9 @@ All 18 automated tests verify:
 | `GET` | `/api/admin/orders` | Admin | View all incoming orders (optional `?status=...`) |
 | `PUT` | `/api/admin/orders/{id}/status` | Admin | Advance order status along valid lifecycle |
 | `GET` | `/api/health` | Public | Healthcheck probe for Docker / Kubernetes |
+
+---
+
+## 🔄 CI/CD Pipeline (Jenkins + Docker)
+
+Automated CI/CD is configured via [Jenkinsfile](Jenkinsfile) and [docker-compose.jenkins.yml](docker-compose.jenkins.yml) (`http://localhost:8081`), running Maven tests (`mvn clean test`), publishing JUnit reports, packaging the Spring Boot JAR, and building the backend Docker image (`smart-canteen-backend:jenkins`).
