@@ -201,15 +201,15 @@ Jira Stories:        SCRUM-13              SCRUM-17              [Gap - Not in J
 
 The table below provides **proposed initial estimates** using the modified Fibonacci sequence (**`1, 2, 3, 5, 8, 13`**) for existing Jira items and major WBS work packages.
 
-> **Important Disclaimer:** No team Planning Poker session has been conducted yet. The Fibonacci values currently entered on `SCRUM-13` (`3`), `SCRUM-14` (`5`), `SCRUM-17` (`3`), and `SCRUM-12` (`5`) in Jira—as well as the remaining rows below—are **proposed initial estimates only**. During the team's actual Planning Poker session, all **four team members** should discuss complexity, effort, and testing scope and agree on the final estimates before confirming them in Jira.
+> **Important Disclaimer:** These values are **proposed team estimates only — NOT a completed four-member Planning Poker voting session**. No formal team voting session has been conducted yet. In Jira, `SCRUM-12` (`5`), `SCRUM-13` (`3`), `SCRUM-14` (`5`), and `SCRUM-17` (`3`) currently hold these proposed values, while `SCRUM-11` (proposed `2`) remains blank (`-`) in Jira for manual entry/team confirmation. All **four team members** should review and agree on the final estimates together.
 
-| Item / WBS ID | Title / Scope | Jira Key | Proposed Fibonacci Estimate | Rationale for Proposed Estimate |
+| Item / WBS ID | Title / Scope | Jira Key | Proposed Team Estimate (Fibonacci) | Why This Estimate Was Assigned |
 | :--- | :--- | :--- | :---: | :--- |
-| **WBS 1.1** | Configure PostgreSQL DB & externalized env settings | `SCRUM-11` *(Task)* | **3** | Externalized DB properties (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`) and `/api/health` setup. |
-| **WBS 1.2** | Design JPA entities & PostgreSQL schema | `SCRUM-12` *(Task)* | **5** | Five related PostgreSQL entities (`users`, `menu_items`, `orders`, `order_items`, `complaints`) with foreign keys. |
-| **WBS 2.1** | Student Account Registration | `SCRUM-13` *(Story)* | **3** | Input validation, duplicate email check, BCrypt hashing, and registration page. |
-| **WBS 2.2** | Separate Student & Admin JWT Login | `SCRUM-14` *(Story)* | **5** | JWT generation/filtering, Spring Security role separation, and dual login pages. |
-| **WBS 3.1** | Student Menu Browsing & Search | `SCRUM-17` *(Story)* | **3** | Public menu read API, responsive cards, availability checks, and live search. |
+| **WBS 1.1** | Configure PostgreSQL DB & externalized env settings | `SCRUM-11` *(Task — currently blank `-` in Jira)* | **2** | Low complexity configuration work: setting up the PostgreSQL JDBC driver, externalizing `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USERNAME`/`DB_PASSWORD` via environment variables, and verifying `/api/health`. |
+| **WBS 1.2** | Design JPA entities & PostgreSQL schema | `SCRUM-12` *(Task)* | **5** | Medium-high relational design effort: defining five connected JPA entities (`users`, `menu_items`, `orders`, `order_items`, `complaints`), foreign-key relationships, repositories, and PostgreSQL schema compatibility. |
+| **WBS 2.1** | Student Account Registration | `SCRUM-13` *(Story)* | **3** | Moderate scope: implementing input validation, duplicate-email rejection, BCrypt password hashing, default `STUDENT` role assignment, and `student-register.html` integration. |
+| **WBS 2.2** | Separate Student & Admin JWT Login | `SCRUM-14` *(Story)* | **5** | Higher security complexity: building JWT issuance/validation (`JwtUtil`, `JwtAuthenticationFilter`), Spring Security role-based route protection (`STUDENT` vs `ADMIN`), and separate `student-login.html` / `admin-login.html` flows. |
+| **WBS 3.1** | Student Menu Browsing & Search | `SCRUM-17` *(Story)* | **3** | Moderate full-stack feature: exposing `GET /api/menu`, rendering responsive menu cards (`menu.html`), enforcing unavailable-item restrictions, and adding live search filtering. |
 | **WBS 3.2** | Admin Menu Management *(planned story)* | Under `SCRUM-7` | **5** | Admin-only CRUD endpoints plus availability toggle UI and input validation. |
 | **WBS 4.0** | Shopping Cart & Server-Validated Order Placement *(planned stories)* | Under `SCRUM-8` | **8** | Cart state isolation, quantity sync, server-side price recalculation, and transactional order persistence. |
 | **WBS 5.0** | Pickup Tokens, 5-Stage Tracking, Cancellation & Admin Status *(planned stories)* | Under `SCRUM-9` | **8** | Concurrency-safe unique token generation, state-machine validation, cancellation guard before `PREPARING`, and admin dashboard. |
@@ -274,6 +274,6 @@ Five verified screenshots from the live Jira workspace (`https://sharadhihn.atla
 
 ### Remaining Manual Actions for the Four-Member Team
 
-1. **Conduct Team Planning Poker Session:** All four team members should hold a short Planning Poker session to review and finalize the proposed Fibonacci estimates on `SCRUM-13` (`3`), `SCRUM-14` (`5`), `SCRUM-17` (`3`), `SCRUM-12` (`5`), and `SCRUM-11` (currently unestimated `-`), updating Jira if any team consensus value differs.
+1. **Enter `SCRUM-11` Estimate & Conduct Team Planning Poker:** Manually set `SCRUM-11`'s `Story point estimate` to `2` in Jira (if keeping proposed defaults), then hold a short Planning Poker voting session with all four team members to review and finalize the proposed estimates on `SCRUM-11` (`2`), `SCRUM-12` (`5`), `SCRUM-13` (`3`), `SCRUM-14` (`5`), and `SCRUM-17` (`3`).
 2. **Add Team Members & Assign Owners:** Invite the other three team members under Jira **Space Settings → Access** and assign work items after team agreement.
 3. *(Optional for fuller backlog & screenshot coverage)* Add user stories under `SCRUM-7` (Admin Menu), `SCRUM-8` (Cart & Order Placement), `SCRUM-9` (Tracking/Tokens & Admin Orders), and `SCRUM-10` (Complaints), and capture an extra screenshot if you want a separate Planning Poker / Backlog view showing `SCRUM-17` and `SCRUM-11` estimates after team consensus.
